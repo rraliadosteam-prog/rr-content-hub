@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     ".vercel/**",
+    // Generated Rust/WASM glue is vendored byte-for-byte from the Craft builds.
+    "public/editors/**",
     "next-env.d.ts",
   ]),
 ]);

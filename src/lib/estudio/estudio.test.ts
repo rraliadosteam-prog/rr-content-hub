@@ -52,10 +52,12 @@ describe('editores dentro del hub', () => {
     expect(video).toMatch(/estudio-sin-clip/);
   });
 
-  it('los editores son secciones del hub y no enlaces a otro sitio', () => {
-    expect(paginaFoto).toMatch(/PhotoStudio/);
-    expect(paginaVideo).toMatch(/VideoStudio/);
-    expect(nota).toMatch(/DENTRO del Content Hub/);
+  it('las rutas del hub abren las aplicaciones exactas de Craft bajo el mismo dominio', () => {
+    expect(paginaFoto).toMatch(/redirect\('\/editors\/rr-imagen\/index\.html'\)/);
+    expect(paginaVideo).toMatch(/redirect\('\/editors\/rr-motion\/index\.html'\)/);
+    expect(paginaFoto).not.toMatch(/PhotoStudio|href="http/);
+    expect(paginaVideo).not.toMatch(/VideoStudio|href="http/);
+    expect(nota).toMatch(/mismas aplicaciones completas que se ven en Craft/i);
   });
 
   it('no hay marca ni recursos de CapCut', () => {

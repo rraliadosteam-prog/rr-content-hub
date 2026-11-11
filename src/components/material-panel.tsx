@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui/icons';
-import PhotoStudio from '@/components/estudio/photo-studio';
 import {
   AVISO_CLIENTE_AJENO,
   AVISO_TODOS_VEN_TODO,
@@ -18,7 +18,6 @@ import {
 } from '@/lib/material';
 import { MENSAJE_CREDENCIALES_PENDIENTES, type ArchivoDrive, type CuentaGoogle } from '@/lib/drive';
 import { abrirPickerCarpeta, pedirTokenDrive, type CarpetaElegida } from '@/lib/drive-picker';
-import { pintarImagenDeEjemplo } from '@/lib/material-demo';
 
 type Cliente = { slug: string; nombre: string };
 
@@ -38,24 +37,16 @@ type Props = {
   eventosIniciales: EventoMaterialFila[];
 };
 
-type Editando = {
-  id: string;
-  nombre: string;
-  mimeType: string;
-  src: string;
-  cliente: string | null;
-};
-
 type Entrega = { enlace: string; vence: string; minutos: number; demo: boolean };
 
 /**
- * Material: la carpeta de Drive del equipo, la edición de fotos y la entrega.
+ * Material: la carpeta de Drive del equipo, los editores completos y la entrega.
  *
  * LO QUE SE VE AQUÍ
  *
  *   - La carpeta de Drive que elige cada persona (Google Picker, alcance
  *     `drive.file`). Se busca, se baja y se sube dentro de esa carpeta.
- *   - La edición de fotos, dentro del hub y en el navegador.
+ *   - RR Imagen y RR Motion, servidos como aplicaciones completas del hub.
  *   - La entrega: solo la versión final, a almacenamiento privado, con un
  *     enlace firmado que vence.
  *   - El registro de quién subió, registró y entregó.
@@ -77,6 +68,7 @@ export function MaterialPanel({
   carpetaEquipo,
   eventosIniciales,
 }: Props) {
+  const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
   const [cuenta, setCuenta] = useState<CuentaGoogle | null>(null);
   const [carpeta, setCarpeta] = useState<CarpetaElegida | null>(null);
@@ -88,7 +80,6 @@ export function MaterialPanel({
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [demo, setDemo] = useState(false);
-  const [editando, setEditando] = useState<Editando | null>(null);
   const [eventos, setEventos] = useState<EventoMaterialFila[]>(eventosIniciales);
   const [entregas, setEntregas] = useState<Record<string, Entrega>>({});
   const [registrados, setRegistrados] = useState<{ material: Material; blob: Blob }[]>([]);
@@ -176,76 +167,14 @@ export function MaterialPanel({
     await listar(carpeta.id, busqueda);
   }
 
-  /** Baja un archivo de Drive (o pinta un ejemplo) y lo abre en el editor. */
-  async function abrirEditor(archivo: ArchivoDrive) {
-    setError('');
-    setAviso('');
-    try {
-      let url: string;
-      if (archivo.esVideo) {
-        setAviso('El video se edita en «Editar video», dentro del hub. Ahí se importa el archivo.');
-        return;
-      }
-      const respuesta = await fetch('/api/drive/bajar', {
-        method: 'POST',
-        headers: cabecera(),
-        body: JSON.stringify({ archivoId: archivo.id }),
-      });
-      const datos = await respuesta.json();
-      if (!respuesta.ok) {
-        setError(datos?.error ?? 'No se pudo bajar el archivo.');
-        return;
-      }
-      if (datos.demo || !datos.bytes) {
-        url = await imagenDeEjemplo(archivo.nombre);
-        setDemo(true);
-      } else {
-        url = URL.createObjectURL(new Blob([bytesDeBase64(datos.bytes)], { type: datos.mimeType ?? archivo.mimeType }));
-      }
-      setEditando({
-        id: archivo.id,
-        nombre: archivo.nombre,
-        mimeType: archivo.mimeType,
-        src: url,
-        cliente: clienteDeNombre(archivo.nombre, slugs),
-      });
-    } catch {
-      setError('No se pudo abrir el archivo.');
-    }
-  }
-
-  /** Guarda la versión editada y la registra en el hub. */
-  async function guardarEditado(blob: Blob, nombre: string) {
-    if (!editando) return;
-    const material: Material = {
-      id: idDeMaterial(),
-      nombre,
-      mimeType: 'image/png',
-      tamano: blob.size,
-      cliente: clienteDeNombre(nombre, slugs) ?? editando.cliente ?? cliente,
-      origen: 'drive',
-      driveId: editando.id,
-      carpetaId: carpeta?.id ?? null,
-      esImagen: true,
-      esVideo: false,
-      persona: cuenta?.correo ?? null,
-      fecha: new Date().toISOString(),
-      entregado: false,
-    };
-    const respuesta = await fetch('/api/material/registrar', {
-      method: 'POST',
-      headers: cabecera(),
-      body: JSON.stringify({ evento: 'registro', material }),
-    });
-    const datos = await respuesta.json();
-    if (!respuesta.ok) {
-      setError(datos?.error ?? 'No se pudo registrar el material.');
-      return;
-    }
-    setAviso('Versión editada registrada. Ya se puede entregar.');
-    setRegistrados((actual) => [...actual, { material, blob }]);
-    await refrescarRegistro();
-    setEditando(null);
+  /**
+   * Open the complete packaged editor instead of a second simplified editor.
+   * The current artifact does not expose a verified file-handoff protocol, so
+   * the person imports the selected file with the editor's own controls.
+   */
+  function abrirEditor(archivo: ArchivoDrive) {
+    const tipo = archivo.esVideo ? 'video' : 'foto';
+    router.push(`/${cliente}/editar/${tipo}`);
   }
 
   /** Entrega la versión final: almacenamiento privado y enlace que vence. */
@@ -340,11 +269,6 @@ export function MaterialPanel({
     }
   }
 
-  const delOtroCliente = useMemo(
-    () => (editando?.cliente ? esDeOtroCliente({ cliente: editando.cliente }, cliente) : false),
-    [editando, cliente],
-  );
-
   return (
     <div data-modulo="material" className="mx-auto grid max-w-6xl gap-8 px-5 py-8 md:px-10 md:py-12">
       <header className="max-w-3xl">
@@ -353,9 +277,9 @@ export function MaterialPanel({
           Material
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-7 text-blanco-80 md:text-lg md:leading-8">
-          La carpeta de Drive que elijas, la edición de fotos dentro del hub y la entrega
-          de la versión final con un enlace que vence. Sin credenciales, con la cuenta
-          personal de Google de cada persona.
+          La carpeta de Drive que elijas, los editores profesionales completos del hub y
+          la entrega de la versión final con un enlace que vence. Sin credenciales, con la
+          cuenta personal de Google de cada persona.
         </p>
         <p
           role="note"
@@ -579,29 +503,6 @@ export function MaterialPanel({
         )}
       </section>
 
-      {editando && (
-        <section aria-labelledby="material-editor" className="border border-blanco-20 p-5 md:p-6">
-          <h2 id="material-editor" className="sr-only">
-            Editor de fotos
-          </h2>
-          {delOtroCliente && (
-            <p
-              role="alert"
-              data-testid="material-editor-ajeno"
-              className="mb-5 border-l-4 border-mostaza bg-mostaza-10 px-4 py-4 text-sm leading-6 text-mostaza"
-            >
-              {AVISO_CLIENTE_AJENO}
-            </p>
-          )}
-          <PhotoStudio
-            nombreArchivo={editando.nombre}
-            srcInicial={editando.src}
-            onCancelar={() => setEditando(null)}
-            onGuardar={guardarEditado}
-          />
-        </section>
-      )}
-
       <section aria-labelledby="material-entrega" className="border border-blanco-20 p-5 md:p-6">
         <h2 id="material-entrega" className="font-display text-2xl font-bold text-blanco">
           Entrega
@@ -621,7 +522,7 @@ export function MaterialPanel({
 
         {registrados.length === 0 && eventos.length === 0 ? (
           <p className="mt-5 text-sm leading-6 text-blanco-70">
-            Todavía no hay entregas registradas. Edita una foto y entrégala desde aquí.
+            Todavía no hay entregas registradas. Importa el archivo final y entrégalo desde aquí.
           </p>
         ) : (
           <ul className="mt-5 grid gap-3">
@@ -735,21 +636,4 @@ async function blobABase64(blob: Blob): Promise<string> {
 
 async function archivoABase64(archivo: File): Promise<string> {
   return blobABase64(archivo);
-}
-
-function bytesDeBase64(base64: string): Uint8Array<ArrayBuffer> {
-  const binario = atob(base64);
-  const bytes = new Uint8Array(new ArrayBuffer(binario.length));
-  for (let indice = 0; indice < binario.length; indice += 1) {
-    bytes[indice] = binario.charCodeAt(indice);
-  }
-  return bytes;
-}
-
-/** Pinta una imagen de ejemplo para poder editar sin descargar nada. */
-async function imagenDeEjemplo(nombre: string): Promise<string> {
-  const lienzo = document.createElement('canvas');
-  pintarImagenDeEjemplo(lienzo, nombre.slice(0, 22), 'material de ejemplo');
-  const blob = await new Promise<Blob | null>((resolver) => lienzo.toBlob(resolver, 'image/png'));
-  return URL.createObjectURL(blob ?? new Blob());
 }

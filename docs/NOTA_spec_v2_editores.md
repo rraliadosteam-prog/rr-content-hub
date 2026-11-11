@@ -1,48 +1,47 @@
-# Nota de corrección de la spec v2 — los editores de foto y video
+# Nota de corrección de la spec v2 — editores exactos dentro de Content Hub
 
-**Fecha:** 9 de noviembre de 2026.
-**Rama:** `cursor/flow-fotos-video-ia-58f6` · PR #1.
-**Alcance:** corrige una decisión equivocada de `docs/06_spec_v2.md` (§2, decisión 2 y §6).
+**Fecha:** 11 de noviembre de 2026
+**Rama:** `feat/exact-craft-editors`
+**Decisión:** Content Hub usa las mismas aplicaciones completas que se ven en Craft.
 
-## Corrección
+## Respuesta corta
 
-La spec v2 dijo por error que los editores pro de foto y video quedaban fuera del Hub por ahora.
-Con esa frase, quien tuviera que retocar una foto o montar un video tenía que salir del Hub,
-abrir otra herramienta y volver.
+`Editar foto` y `Editar video` ya no mantienen una segunda interfaz simplificada en Next.js. Las rutas del proyecto abren los builds completos Rust/WASM de RR Imagen y RR Motion, servidos bajo el mismo dominio de Content Hub.
 
-## La decisión real de Rosas
+## Recorrido
 
-> **La spec v2 dijo por error que los editores pro quedaban fuera del Hub. Decisión real de
-> Rosas: los editores de foto y video van DENTRO del Content Hub; nadie tiene que salir del
-> hub para editar.**
+1. La persona entra por `/{cliente}/editar/foto` o `/{cliente}/editar/video`.
+2. Content Hub valida que el cliente exista.
+3. La ruta abre la subaplicación exacta:
+   - `/editors/rr-imagen/index.html`
+   - `/editors/rr-motion/index.html`
+4. El navegador conserva la página anterior en el historial; **Atrás** vuelve al proyecto del Hub.
 
-## Qué significa en el producto
+## Decisiones técnicas
 
-- Los editores de foto y de video son **secciones del Content Hub**, no enlaces a otro
-  servicio: `Material`, `Editar foto` y `Editar video` viven dentro del proyecto.
-- Editar **no es salir**: quien edita no cambia de herramienta, no pierde el contexto de la
-  pieza y no necesita una cuenta de terceros.
-- Todo el trabajo ocurre **en el navegador de la persona**: los archivos no se suben a
-  ningún servicio externo y el material original nunca se toca.
-- El video se exporta en **WebM y en MP4 (H.264)**, y el recorte de fondo es una
-  **heurística local** («Quitar fondo (básico)») mientras no exista IA real detrás.
-- El material que se edita sigue el mismo camino que el material que no se edita:
-  registro de auditoría, versiones y entrega con enlace que vence.
+| Tema | Decisión |
+|---|---|
+| Interfaz | Se conserva intacta la aplicación entregada en Craft. |
+| Integración | Subaplicaciones estáticas del mismo dominio, no una reimplementación React. |
+| Assets | Cada árbol conserva su HTML, JavaScript, WASM, snippets y audio worklet con rutas relativas. |
+| Licencias | Cada subaplicación publica sus licencias, atribuciones y términos de marca junto al build. |
+| Iframe | No se usa: el Hub aplica `X-Frame-Options: DENY` y `frame-ancestors 'none'`. |
+| Material → editor | Abre el editor correcto. El archivo se importa con los controles del editor. |
+| Traspaso automático | Fuera de este cambio: los builds no exponen un protocolo verificado para recibir bytes desde Material. |
+| Procesamiento | Sigue ocurriendo en el navegador; no se añade un servicio externo de edición. |
+| Despliegue | Los editores suman 82.641.139 bytes (78,81 MiB); el checkout desplegable ronda 86 MB y debe medirse antes de usar el límite de 100 MB de Vercel Hobby por CLI. |
 
-## Qué NO cambia
+## Qué no se afirma
 
-- Flow sigue siendo **un único botón externo**, sin cuenta preseleccionada.
-- La puerta sigue siendo la de **código por cliente** y la cookie firmada que ya existen.
-- La separación entre **decisiones internas** y **aprobación del cliente** sigue igual.
-- No hay migraciones, no hay escrituras en el Supabase real y no hay secretos nuevos.
+- Que el modo demo pruebe Drive, Supabase, almacenamiento o permisos productivos.
+- Que RR Motion o RR Imagen tengan paridad literal con CapCut Pro o Photoshop.
+- Que Material transfiera automáticamente un archivo abierto al editor: eso requiere un contrato explícito y pruebas propias.
 
-## Dónde se aplica
+## Verificación esperada
 
-| Sección | Ruta | Qué hace |
-|---|---|---|
-| Material | `/{cliente}/material` | Carpeta de Drive, registro, versiones y entrega. |
-| Editar foto | `/{cliente}/editar/foto` | Capas, recorte, ajustes, filtros, texto, «Quitar fondo (básico)» y export. |
-| Editar video | `/{cliente}/editar/video` | Pistas multipista, cortes, velocidad, transiciones, texto, audio y export. |
+- Los HTML, JavaScript, WASM, snippets y audio worklet responden `200` desde `/editors/*`.
+- El WASM se sirve con `Content-Type: application/wasm`.
+- Las rutas `/{cliente}/editar/*` terminan en la subaplicación correcta.
+- Importación local, edición, exportación, recarga y botón **Atrás** funcionan sin errores de consola.
 
-Esta nota manda sobre el texto de la spec v2 en todo lo que las contradiga. La spec v2
-sigue siendo válida en todo lo demás.
+Esta nota manda sobre la versión anterior de este documento en todo lo que la contradiga.

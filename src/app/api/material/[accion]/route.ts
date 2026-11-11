@@ -198,7 +198,7 @@ export async function POST(
       return error('La versión final supera los 50 MB del almacenamiento de entrega.', 413);
     }
     if (!TIPOS.has(mimeType.toLowerCase())) {
-      return error('El almacenamiento de entrega solo admite imágenes. El video va como «Próximamente».', 415);
+      return error('El almacenamiento de entrega solo admite imágenes. RR Motion exporta video localmente, pero todavía no puede entregarlo en este bucket.', 415);
     }
     if (!firmaDeImagen(bytes, mimeType.toLowerCase())) {
       return error('Eso no es una imagen, aunque se le diga que lo es.', 400);

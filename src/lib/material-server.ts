@@ -38,8 +38,8 @@ import { filaDeEvento } from '@/lib/material';
  * La versión final se copia al bucket `rr-content-assets`, que es PRIVADO
  * (`public = false`), y se devuelve un enlace firmado que vence. El enlace
  * firmado es la única forma de verlo: sin él, el objeto no se abre. Y como el
- * bucket es privado y solo admite imágenes de hasta 50 MB, un video no se
- * puede entregar todavía: por eso el video va como «Próximamente».
+ * bucket es privado y solo admite imágenes de hasta 50 MB, un video se puede
+ * editar y exportar en RR Motion pero todavía no se puede entregar aquí.
  */
 const TABLA_AUDITORIA = 'rr_hub_material';
 

@@ -20,7 +20,10 @@ El hub está abierto: **cualquiera con el link ve todo** lo que ve el admin, sin
 | `/<proyecto>` | Dashboard, fases y cola de trabajo |
 | `/<proyecto>/ideas` · `/ideas/<id>` | Banco de piezas y ficha completa |
 | `/<proyecto>/flow-ia` | Flow · Fotos y video con IA (se abre en otra pestaña; el archivo vuelve por Drive) |
-| `/<proyecto>/material` | Material: carpeta de Drive, edición de fotos, entrega y registro de auditoría |
+| `/<proyecto>/material` | Material: carpeta de Drive, acceso a los editores, entrega y registro de auditoría |
+| `/<proyecto>/editar/foto` | Abre la aplicación completa RR Imagen que se entrega en Craft |
+| `/<proyecto>/editar/video` | Abre la aplicación completa RR Motion que se entrega en Craft |
+| `/editors/rr-imagen/index.html` · `/editors/rr-motion/index.html` | Subaplicaciones estáticas Rust/WASM, servidas intactas bajo el mismo dominio |
 | `/<proyecto>/aprobaciones · produccion · publicaciones · metricas` | Colas por fase |
 | `/audit` · `/audit/admin` | Índice global y panel de equipo/accesos |
 
@@ -55,7 +58,7 @@ El módulo **Flow · Fotos y video con IA** (`/<proyecto>/flow-ia`) no incrusta 
 El módulo **Material** (`/<proyecto>/material`) es el recorrido completo:
 
 1. **Carpeta de Drive** con el Google Picker y el alcance `drive.file`. La persona elige la carpeta: el hub solo ve los archivos de esa carpeta. Se puede buscar, bajar y subir. **Nunca se borra un archivo ni se cambian sus permisos** (el proxy no tiene esa acción).
-2. **Edición de fotos dentro del hub**, en el navegador: recorte (libre, 1:1, 4:5, 9:16, 16:9), giro de 90°, brillo, contraste, saturación y blanco y negro. El video va como **«Próximamente»**.
+2. **Edición con las aplicaciones completas del hub**: `Editar foto` abre RR Imagen y `Editar video` abre RR Motion. Son exactamente los builds Rust/WASM entregados en Craft, servidos como subaplicaciones del mismo dominio; no existe una segunda interfaz simplificada en Next.js. El archivo se importa con los controles propios del editor hasta que exista un contrato de traspaso verificado desde Material.
 3. **Aviso de cliente ajeno**: todos los editores ven todo el material, de todos los clientes; cuando el archivo es de otro cliente (se deduce del prefijo `cliente_pieza_fecha`) aparece el aviso.
 4. **Entrega**: solo la **versión final** se copia al almacenamiento privado (`rr-content-assets`, bucket privado) y se devuelve un **enlace firmado que vence**. Los borradores no se entregan.
 5. **Registro de auditoría**: quién **sube**, quién **registra** y quién **entrega**, con nombre de persona y con la cuenta de Google con la que se tocó Drive. Vive en `rr_hub_audit_log` (tabla `rr_hub_material`), que ya existe: este módulo **no crea migraciones**.
@@ -83,6 +86,8 @@ Migraciones canónicas e idempotentes, en orden:
 ## Despliegue
 
 Las credenciales nunca se guardan en el repositorio; viven en Vercel Environment Variables.
+
+> **Margen de carga:** los dos editores agregan 82.641.139 bytes (78,81 MiB) al árbol público. El checkout desplegable mide aproximadamente 86 MB sin `.git`, `node_modules` ni `.next`, cerca del límite de 100 MB de source upload de Vercel Hobby por CLI. Antes de cada despliegue hay que medir el paquete real y detenerlo si supera el límite; no hay margen para sumar assets grandes sin cambiar la estrategia de hosting.
 
 ```bash
 npx vercel build --prod && npx vercel deploy --prebuilt --prod

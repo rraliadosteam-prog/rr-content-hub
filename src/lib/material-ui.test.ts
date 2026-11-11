@@ -6,14 +6,12 @@ import { describe, expect, it } from 'vitest';
  *
  * Estas pruebas leen los archivos en vez de ejecutarlos porque lo que
  * protegido aquí son INVARIANTES, no resultados: que el proxy no tenga forma
- * de borrar, que el video esté marcado como «Próximamente», que las variables
+ * de borrar, que Material abra las aplicaciones exactas, que las variables
  * nuevas estén documentadas como pendientes y que la política de contenido
  * deje cargar el Picker de Google.
  */
 
 const panel = readFileSync(new URL('../components/material-panel.tsx', import.meta.url), 'utf8');
-const editor = readFileSync(new URL('../components/estudio/photo-studio.tsx', import.meta.url), 'utf8');
-const editorVideo = readFileSync(new URL('../components/estudio/video-studio.tsx', import.meta.url), 'utf8');
 const paginaFoto = readFileSync(new URL('../app/[projectSlug]/editar/foto/page.tsx', import.meta.url), 'utf8');
 const paginaVideo = readFileSync(new URL('../app/[projectSlug]/editar/video/page.tsx', import.meta.url), 'utf8');
 const pagina = readFileSync(new URL('../app/[projectSlug]/material/page.tsx', import.meta.url), 'utf8');
@@ -38,28 +36,18 @@ describe('módulo de material', () => {
     expect(drive).not.toMatch(/NEXT_PUBLIC_SUPABASE_ANON_KEY/);
   });
 
-  it('el video se edita en el editor de video del hub, no en el de foto', () => {
-    // MEDIDO 2026-11-09. Antes el video de Material era un «Próximamente» y
-    // el editor de foto era el único editor. Con los editores de la misión B
-    // integrados en el hub, el video tiene destino: la sección «Editar video».
-    expect(panel).toMatch(/editar\/video/);
+  it('Material abre el editor completo correspondiente al tipo de archivo', () => {
+    expect(panel).toMatch(/archivo\.esVideo \? 'video' : 'foto'/);
+    expect(panel).toMatch(/router\.push\(`\/\$\{cliente\}\/editar\/\$\{tipo\}`\)/);
     expect(panel).not.toMatch(/Video · Próximamente/);
-    // El editor de FOTO sigue sin ser un editor de video: no tiene etiqueta de
-    // video, ni tipo de video, ni captura de video.
-    expect(editor).not.toMatch(/<video/);
-    expect(editor).not.toMatch(/video\/mp4/);
-    expect(editor).not.toMatch(/captureStream/);
-    // Y el de video sí: exporta en WebM y en MP4 (H.264).
-    expect(editorVideo).toMatch(/mp4/);
-    expect(editorVideo).toMatch(/H\.264/);
+    expect(panel).not.toMatch(/PhotoStudio/);
   });
 
-  it('los editores son secciones del hub, no enlaces a otro sitio', () => {
-    // Decisión de Rosas: los editores de foto y video van DENTRO del hub.
-    expect(paginaFoto).toMatch(/PhotoStudio/);
-    expect(paginaVideo).toMatch(/VideoStudio/);
-    expect(paginaFoto).not.toMatch(/href="http/);
-    expect(paginaVideo).not.toMatch(/href="http/);
+  it('los editores siguen dentro del dominio del hub con la interfaz exacta de Craft', () => {
+    expect(paginaFoto).toMatch(/redirect\('\/editors\/rr-imagen\/index\.html'\)/);
+    expect(paginaVideo).toMatch(/redirect\('\/editors\/rr-motion\/index\.html'\)/);
+    expect(paginaFoto).not.toMatch(/PhotoStudio|href="http/);
+    expect(paginaVideo).not.toMatch(/VideoStudio|href="http/);
   });
 
   it('el panel avisa cuando el archivo es de otro cliente', () => {

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ projectSl
   const nombre = project?.name ?? 'RR';
   return {
     title: `Material · Drive y edición | ${nombre}`,
-    description: `Carpeta de Drive del equipo, edición de fotos y entrega con enlace firmado para ${nombre}.`,
+    description: `Carpeta de Drive del equipo, acceso a RR Imagen y RR Motion, y entrega con enlace firmado para ${nombre}.`,
   };
 }
 

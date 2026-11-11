@@ -19,8 +19,8 @@
  *
  *  3. EL BUCKET TIENE LÍMITES. El bucket del hub (`rr-content-assets`) es
  *     PRIVADO, admite SOLO imágenes y pesa como máximo 50 MB. Eso no es un
- *     detalle de implementación: es la razón por la que el video va como
- *     «Próximamente» y por la que la entrega de un video se rechaza con un
+ *     detalle de implementación: RR Motion puede editar y exportar video
+ *     localmente, pero la entrega remota de video sigue bloqueada con un
  *     mensaje claro en vez de fallar por dentro.
  */
 
@@ -57,7 +57,7 @@ export const BUCKET_MATERIAL = 'rr-content-assets';
 export const TAMANO_MAX_ENTREGA = 50 * 1024 * 1024;
 
 export const MENSAJE_LIMITE_BUCKET =
-  'El almacenamiento de entrega es privado, admite solo imágenes y pesa hasta 50 MB. Un video no cabe ahí todavía: por eso el video va como «Próximamente».';
+  'El almacenamiento de entrega es privado, admite solo imágenes y pesa hasta 50 MB. RR Motion edita y exporta video localmente, pero la entrega remota de video todavía requiere otro almacenamiento.';
 
 export const TIPOS_IMAGEN_MATERIAL = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
