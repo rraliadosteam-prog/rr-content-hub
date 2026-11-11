@@ -27,6 +27,7 @@ describe('exact Craft editor applications inside Content Hub', () => {
     expect(existsSync(join(imageRoot, 'snippets/eframe-d31a8450ea12dfc1/inline0.js'))).toBe(true);
     expect(existsSync(join(imageRoot, 'licenses/ATTRIBUTION.md'))).toBe(true);
     expect(existsSync(join(imageRoot, 'licenses/LICENSE-brand.txt'))).toBe(true);
+    expect(existsSync(join(imageRoot, 'fonts/manifest.txt'))).toBe(true);
   });
 
   it('keeps packaged legal references resolvable', () => {
