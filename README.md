@@ -16,7 +16,7 @@ El hub está abierto: **cualquiera con el link ve todo** lo que ve el admin, sin
 | Ruta | Qué muestra |
 |---|---|
 | `/` | Entrada al primer proyecto |
-| `/select-project` | Los tres proyectos (Wundeer, Satiro, BOGA) |
+| `/select-project` | Los tres proyectos demo (Wundeer, Candilejas, Pesquera Oro del Mar) |
 | `/<proyecto>` | Dashboard, fases y cola de trabajo |
 | `/<proyecto>/ideas` · `/ideas/<id>` | Banco de piezas y ficha completa |
 | `/<proyecto>/flow-ia` | Flow · Fotos y video con IA (se abre en otra pestaña; el archivo vuelve por Drive) |

@@ -11,26 +11,43 @@ import {
   rutaDeEntrega,
   tamanoLegible,
 } from './material';
+import { ARCHIVOS_DEMO, CARPETAS_DEMO } from './material-demo';
 
-const CLIENTES = ['wundeer', 'satiro', 'boga'];
+const CLIENTES = ['wundeer', 'candilejas', 'pesquera-oro-del-mar'];
 
 describe('material del hub', () => {
   it('saca el cliente del prefijo del nombre', () => {
     expect(clienteDeNombre('wundeer_reel-lanzamiento_2026-11-09.jpg', CLIENTES)).toBe('wundeer');
-    expect(clienteDeNombre('SÁTIRO_banner_2026.jpg', CLIENTES)).toBeNull();
-    expect(clienteDeNombre('satiro_banner_2026.jpg', CLIENTES)).toBe('satiro');
+    expect(clienteDeNombre('CANDILEJAS_banner_2026.jpg', CLIENTES)).toBe('candilejas');
+    expect(clienteDeNombre('candilejas_banner_2026.jpg', CLIENTES)).toBe('candilejas');
+    expect(clienteDeNombre('pesquera-oro-del-mar_catalogo_2026.jpg', CLIENTES)).toBe(
+      'pesquera-oro-del-mar',
+    );
     expect(clienteDeNombre('material-sin-cliente.jpg', CLIENTES)).toBeNull();
     expect(clienteDeNombre('', CLIENTES)).toBeNull();
     expect(clienteDeNombre(null, CLIENTES)).toBeNull();
   });
 
   it('avisa cuando el archivo es de otro cliente', () => {
-    expect(esDeOtroCliente({ cliente: 'satiro' }, 'wundeer')).toBe(true);
+    expect(esDeOtroCliente({ cliente: 'candilejas' }, 'wundeer')).toBe(true);
     expect(esDeOtroCliente({ cliente: 'wundeer' }, 'wundeer')).toBe(false);
     // Sin cliente no se inventa uno: tampoco se avisa.
     expect(esDeOtroCliente({ cliente: null }, 'wundeer')).toBe(false);
     expect(AVISO_CLIENTE_AJENO).toMatch(/otro cliente/i);
     expect(AVISO_CLIENTE_AJENO).toMatch(/todos los editores/i);
+  });
+
+  it('mantiene Material en el roster demo actual', () => {
+    expect(CARPETAS_DEMO.map((carpeta) => carpeta.id)).toEqual([
+      'demo-carpeta-wundeer',
+      'demo-carpeta-candilejas',
+      'demo-carpeta-pesquera-oro-del-mar',
+      'demo-carpeta-compartido',
+    ]);
+    const nombres = ARCHIVOS_DEMO.map((archivo) => archivo.nombre);
+    expect(nombres.some((nombre) => nombre.startsWith('candilejas_'))).toBe(true);
+    expect(nombres.some((nombre) => nombre.startsWith('pesquera-oro-del-mar_'))).toBe(true);
+    expect(nombres.some((nombre) => /^(satiro|boga)_/.test(nombre))).toBe(false);
   });
 
   it('arma el nombre del material con la convención del equipo', () => {

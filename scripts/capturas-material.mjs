@@ -68,15 +68,15 @@ for (const vista of VISTAS) {
   await exigir('material-carpetas-demo', 'el selector de carpetas de ejemplo');
   await captura('03-material-carpetas-ejemplo');
 
-  await pagina.getByTestId('material-carpeta-demo-demo-carpeta-satiro').click();
+  await pagina.getByTestId('material-carpeta-demo-demo-carpeta-candilejas').click();
   await pagina.waitForTimeout(900);
   await exigir('material-lista', 'la lista de archivos');
-  await exigir('material-ajeno-demo-archivo-satiro-01', 'el aviso de archivo de otro cliente');
+  await exigir('material-ajeno-demo-archivo-candilejas-01', 'el aviso de archivo de otro cliente');
   await exigir('material-video-proximamente', 'el video como próximo');
   await captura('04-material-lista-otro-cliente');
 
   // 3. Editor de fotos
-  await pagina.getByTestId('material-editar-demo-archivo-satiro-01').click();
+  await pagina.getByTestId('material-editar-demo-archivo-candilejas-01').click();
   await pagina.waitForTimeout(1200);
   await exigir('editor-foto', 'el editor de fotos');
   await exigir('editor-lienzo', 'el lienzo con la foto');

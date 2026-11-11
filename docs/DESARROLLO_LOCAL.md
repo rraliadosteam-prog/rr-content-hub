@@ -42,8 +42,8 @@ La puerta es la de siempre: **cuatro dígitos y tu nombre**.
 | Cliente | Código (solo en modo ejemplo) |
 |---|---|
 | WUNDEER | `9001` |
-| SÁTIRO | `9002` |
-| BOGA | `9003` |
+| CANDILEJAS | `9002` |
+| PESQUERA ORO DEL MAR | `9003` |
 
 En `http://localhost:3000/login` se puede teclear el código o pulsar el botón del cliente, que lo escribe.
 Después se elige el nombre (`Santiago (ejemplo)`, `Manuel (ejemplo)`, `Visitante (ejemplo)`) y se entra.

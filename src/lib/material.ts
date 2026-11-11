@@ -100,10 +100,19 @@ export type Material = {
 export function clienteDeNombre(nombre: string | null | undefined, clientes: readonly string[]): string | null {
   const limpio = (nombre ?? '').trim().toLowerCase();
   if (!limpio) return null;
-  const prefijo = limpio.split(/[_\s.\-]+/)[0] ?? '';
-  if (!prefijo) return null;
-  const conocido = clientes.find((c) => c.trim().toLowerCase() === prefijo);
-  return conocido ?? null;
+
+  const conocidos = clientes
+    .map((cliente) => ({ original: cliente, normalizado: cliente.trim().toLowerCase() }))
+    .filter(({ normalizado }) => normalizado.length > 0)
+    .sort((a, b) => b.normalizado.length - a.normalizado.length);
+
+  const conocido = conocidos.find(({ normalizado }) => {
+    if (limpio === normalizado) return true;
+    const siguiente = limpio.at(normalizado.length);
+    return limpio.startsWith(normalizado) && siguiente !== undefined && /[_\s.\-]/.test(siguiente);
+  });
+
+  return conocido?.original ?? null;
 }
 
 /** ¿El material es de un cliente distinto al que se está mirando? */

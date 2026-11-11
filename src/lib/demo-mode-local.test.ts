@@ -13,6 +13,7 @@ vi.mock('./quien-es', () => ({
 
 const { clienteExiste } = await import('./projects');
 const { getProject, getProjects } = await import('./data');
+const { demoProjects } = await import('./demo-data');
 
 describe('modo demo local del Content Hub', () => {
   it('reconoce Wundeer sin Supabase cuando NEXT_PUBLIC_HUB_DEMO=true', async () => {
@@ -33,5 +34,16 @@ describe('modo demo local del Content Hub', () => {
 
     expect(supabase).toBeNull();
     expect(projects).toEqual(expect.arrayContaining([expect.objectContaining({ slug: 'wundeer' })]));
+  });
+
+  it('usa exactamente el roster demo y sus códigos acordados', () => {
+    expect(demoProjects.map(({ name, slug, access_code }) => ({ name, slug, access_code }))).toEqual([
+      { name: 'WUNDEER', slug: 'wundeer', access_code: '9001' },
+      { name: 'CANDILEJAS', slug: 'candilejas', access_code: '9002' },
+      { name: 'PESQUERA ORO DEL MAR', slug: 'pesquera-oro-del-mar', access_code: '9003' },
+    ]);
+    expect(demoProjects.map((project) => project.slug)).not.toEqual(
+      expect.arrayContaining(['satiro', 'boga']),
+    );
   });
 });

@@ -48,8 +48,8 @@ export type Idea = {
  */
 export const demoProjects = [
   { id: 'wundeer', name: 'WUNDEER', client_name: 'Wuundeer · Moda', slug: 'wundeer', brand_primary_color: '#be076d', description: 'Contenido orgánico y pauta para la operación crítica de moda.', access_code: '9001' },
-  { id: 'satiro', name: 'SÁTIRO', client_name: 'Sátiro Sushi · Gastronomía', slug: 'satiro', brand_primary_color: '#ded116', description: 'Plataforma gastronómica, contenido y conversión local.', access_code: '9002' },
-  { id: 'boga', name: 'BOGA', client_name: 'BOGA · Marca', slug: 'boga', brand_primary_color: '#973d8f', description: 'Branding, comunicación y contenido de marca.', access_code: '9003' },
+  { id: 'candilejas', name: 'CANDILEJAS', client_name: 'Candilejas + 553 · Gastronomía', slug: 'candilejas', brand_primary_color: '#ded116', description: 'Contenido y pauta para las sedes de Candilejas y su unidad 553 Trattoria.', access_code: '9002' },
+  { id: 'pesquera-oro-del-mar', name: 'PESQUERA ORO DEL MAR', client_name: 'Pesquera Oro del Mar · Pescadería', slug: 'pesquera-oro-del-mar', brand_primary_color: '#973d8f', description: 'Contenido comercial para venta mayorista y detal de pescado.', access_code: '9003' },
 ];
 
 /**
