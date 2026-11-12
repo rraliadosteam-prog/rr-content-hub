@@ -58,6 +58,28 @@ type EditorPendiente = {
   bytes: Promise<{ nombre: string; mimeType: string; bytes: ArrayBuffer }>;
 };
 
+function archivoSubidoParaLista(value: unknown): ArchivoDrive | null {
+  if (!value || typeof value !== 'object') return null;
+  const dato = value as Record<string, unknown>;
+  const id = typeof dato.id === 'string' ? dato.id : '';
+  const nombre = typeof dato.nombre === 'string' ? dato.nombre : '';
+  const mimeType = typeof dato.mimeType === 'string' ? dato.mimeType : '';
+  const carpetaId = typeof dato.carpetaId === 'string' ? dato.carpetaId : null;
+  if (!id || !nombre || !mimeType || !carpetaId) return null;
+  const tamano = typeof dato.tamano === 'number' && Number.isFinite(dato.tamano) ? dato.tamano : 0;
+  return {
+    id,
+    nombre,
+    mimeType,
+    tamano,
+    esImagen: mimeType.startsWith('image/'),
+    esVideo: mimeType.startsWith('video/'),
+    carpetaId,
+    modificado: typeof dato.modificado === 'string' ? dato.modificado : new Date().toISOString(),
+    miniatura: typeof dato.miniatura === 'string' ? dato.miniatura : null,
+  };
+}
+
 /**
  * Material: la carpeta de Drive del equipo, los editores completos y la entrega.
  *
@@ -364,6 +386,11 @@ export function MaterialPanel({
       /* La copia de Drive ya quedó hecha; se conserva el registro que había. */
     }
     await listar(pendiente.carpetaId, busqueda);
+    const archivoSubido = archivoSubidoParaLista(datos.archivo);
+    if (archivoSubido) {
+      setArchivos((actuales) => actuales.some((actual) => actual.id === archivoSubido.id) ? actuales : [...actuales, archivoSubido]);
+    }
+    setAviso(`«${nombre}» quedó guardado como una nueva versión en Drive.`);
     pendiente.ventana.postMessage(
       { type: 'rr-editor-save-result', version: EDITOR_BRIDGE_VERSION, nonce: pendiente.nonce, ok: true, nombre },
       window.location.origin,
@@ -381,7 +408,7 @@ export function MaterialPanel({
       const protocolo = protocoloEditorListo(evento.data, pendiente.editor);
       if (protocolo) {
         pendiente.protocolo = protocolo;
-        if (protocolo === 'rr' && typeof evento.data.nonce === 'string') pendiente.nonce = evento.data.nonce;
+        if (typeof evento.data.nonce === 'string') pendiente.nonce = evento.data.nonce;
         void pendiente.bytes
           .then(({ nombre, mimeType, bytes }) => {
             const transferible = bytes.slice(0);

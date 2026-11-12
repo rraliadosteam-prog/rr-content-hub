@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
   EDITOR_BRIDGE_VERSION,
@@ -74,9 +75,19 @@ describe('puente entre Content Hub y los editores exactos', () => {
     );
   });
 
-  it('normaliza bytes transferidos desde postMessage', () => {
-    const original = new Uint8Array([1, 2, 3]);
-    expect([...bytesComoUint8Array(original)]).toEqual([1, 2, 3]);
-    expect([...bytesComoUint8Array(original.buffer)]).toEqual([1, 2, 3]);
+  it('normaliza bytes transferidos desde postMessage aunque vengan de otro realm', () => {
+    const original = runInNewContext('new Uint8Array([4, 5, 6])');
+    const guardado = normalizarMensajeEditorGuardado({
+      protocol: 'rr-editor-bridge',
+      type: 'rr-editor-save',
+      version: EDITOR_BRIDGE_VERSION,
+      editor: 'rr-imagen',
+      nonce: 'rr-editor-1234567890abcdef',
+      filename: 'salida.png',
+      mime: 'image/png',
+      bytes: original,
+    }, 'rr-imagen', 'rr');
+    expect(guardado).not.toBeNull();
+    expect([...bytesComoUint8Array(guardado!.bytes)]).toEqual([4, 5, 6]);
   });
 });

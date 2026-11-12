@@ -65,9 +65,9 @@
     addEventListener("unhandledrejection", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.reason)) window.filmcraftFatal(ev.reason); });
   </script>
   <script type="module">
-    // `61f9678009e29df1` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+    // `847b2e8de20f0b4e` is replaced by `cargo xtask web` with a hash of the build: the glue and the
     // wasm are cached as immutable, so their URLs must change with every build.
-    const build = "61f9678009e29df1";
+    const build = "847b2e8de20f0b4e";
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);

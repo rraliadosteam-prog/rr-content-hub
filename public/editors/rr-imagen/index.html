@@ -7,8 +7,8 @@
   <link rel="icon" href="./favicon.png" type="image/png">
   
 <script type="module">
-import init, * as bindings from './photocraft-web-8784b3873a7fb029.js';
-const wasm = await init({ module_or_path: './photocraft-web-8784b3873a7fb029_bg.wasm' });
+import init, * as bindings from './photocraft-web-f7f123201fc1f159.js';
+const wasm = await init({ module_or_path: './photocraft-web-f7f123201fc1f159_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -38,7 +38,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     #photocraft_stopped a { color: #ffffff; }
     #photocraft_stopped_detail { color: #b8b8b8; }
   </style>
-<link rel="modulepreload" href="./photocraft-web-8784b3873a7fb029.js" crossorigin="anonymous" integrity="sha384-aM6ET7YEc9ObR12WJ+oT/zSAYmjkkcaVCvEpxAkI/mP4yD6pa8V/0ffxh+vDrCKq"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./photocraft-web-8784b3873a7fb029_bg.wasm" crossorigin="anonymous" integrity="sha384-FpVKUsYE3SNM5mG/XbMmpNNMu/w7e8D6e14JaOInvbisWi5cj5zFEnS7TSw0NMVI" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./photocraft-web-f7f123201fc1f159.js" crossorigin="anonymous" integrity="sha384-8rvdWdA2XHP3ACZnUb6vczPL8qMl/7RdNKm8JJvKI0/oqtbS5O1BVJTeofLkKYLm"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./photocraft-web-f7f123201fc1f159_bg.wasm" crossorigin="anonymous" integrity="sha384-dcGJ8f0lOalmkkOtVNnij5fMgNqPWMPW6y4JOtIVrj7xCde+PFdC1Qp7lSHHGH6f" as="fetch" type="application/wasm"></head>
 <body>
   <canvas id="photocraft_canvas"></canvas>
   <div id="photocraft_loading">

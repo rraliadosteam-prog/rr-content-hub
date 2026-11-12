@@ -94,6 +94,18 @@ export const ARCHIVOS_DEMO: readonly ArchivoDrive[] = [
   },
 ];
 
+// Demo uploads live for the lifetime of the local preview process so the full
+// Drive -> editor -> new version flow remains observable without credentials.
+const archivosSubidosDemo: ArchivoDrive[] = [];
+
+export function archivosDemoActuales(): ArchivoDrive[] {
+  return [...ARCHIVOS_DEMO, ...archivosSubidosDemo];
+}
+
+export function agregarArchivoDemo(archivo: ArchivoDrive): void {
+  archivosSubidosDemo.push(archivo);
+}
+
 /** La cuenta de Google de ejemplo. */
 export const CUENTA_GOOGLE_DEMO = { correo: 'persona.demo@ejemplo.com', nombre: 'Persona de ejemplo' };
 

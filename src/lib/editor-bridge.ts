@@ -20,7 +20,7 @@ export type EditorSaveMessage = {
   bytes: ArrayBuffer | Uint8Array;
 };
 
-const NONCE_RE = /^rr-editor-[A-Za-z0-9-]{16,160}$/;
+const NONCE_RE = /^rr-(?:editor|motion)-[A-Za-z0-9.-]{10,160}$/;
 const MIME_RE = /^[\w.+-]+\/[\w.+-]+$/;
 
 export function crearNonceEditor(): string {
@@ -49,8 +49,12 @@ export function esMensajeEditorListo(value: unknown): value is EditorReadyMessag
   );
 }
 
+function esArrayBuffer(value: unknown): value is ArrayBuffer {
+  return value instanceof ArrayBuffer || Object.prototype.toString.call(value) === '[object ArrayBuffer]';
+}
+
 function esBytes(value: unknown): value is ArrayBuffer | Uint8Array {
-  return value instanceof ArrayBuffer || value instanceof Uint8Array;
+  return esArrayBuffer(value) || ArrayBuffer.isView(value);
 }
 
 export function protocoloEditorListo(value: unknown, esperado: EditorKind): EditorProtocol | null {
@@ -166,5 +170,11 @@ export function nombreVersionEditado(nombre: string, ahora = new Date()): string
 }
 
 export function bytesComoUint8Array(bytes: ArrayBuffer | Uint8Array): Uint8Array {
-  return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (bytes instanceof Uint8Array) return bytes;
+  if (esArrayBuffer(bytes)) return new Uint8Array(bytes);
+  if (ArrayBuffer.isView(bytes)) {
+    const view = bytes as unknown as ArrayBufferView;
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+  return new Uint8Array(bytes as ArrayBuffer);
 }
