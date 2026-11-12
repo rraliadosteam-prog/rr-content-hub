@@ -38,7 +38,9 @@ describe('módulo de material', () => {
 
   it('Material abre el editor completo correspondiente al tipo de archivo', () => {
     expect(panel).toMatch(/archivo\.esVideo \? 'video' : 'foto'/);
-    expect(panel).toMatch(/router\.push\(`\/\$\{cliente\}\/editar\/\$\{tipo\}`\)/);
+    expect(panel).toMatch(/window\.open\(`\/\$\{cliente\}\/editar\/\$\{tipo\}`, nonce\)/);
+    expect(panel).toMatch(/type: 'rr-editor-open'/);
+    expect(panel).toMatch(/type: 'filmcraft:open'/);
     expect(panel).not.toMatch(/Video · Próximamente/);
     expect(panel).not.toMatch(/PhotoStudio/);
   });

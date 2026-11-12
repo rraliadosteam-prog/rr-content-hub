@@ -65,6 +65,12 @@ describe('exact Craft editor applications inside Content Hub', () => {
     expect(imagePage).not.toContain('PhotoStudio');
 
     expect(materialPanel).not.toContain("@/components/estudio/photo-studio");
-    expect(materialPanel).toContain("router.push(`/${cliente}/editar/${tipo}`)");
+    expect(materialPanel).toContain('window.open(`/${cliente}/editar/${tipo}`, nonce)');
+    expect(materialPanel).toContain("type: 'rr-editor-open'");
+    expect(materialPanel).toContain("type: 'rr-editor-save-result'");
+
+    const shell = source('src/components/workspace-shell.tsx');
+    expect(shell).toContain("target={item.path.startsWith('/editar/') ? '_blank' : undefined}");
+    expect(shell).toContain("rel={item.path.startsWith('/editar/') ? 'noopener noreferrer' : undefined}");
   });
 });

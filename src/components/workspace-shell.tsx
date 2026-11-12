@@ -227,6 +227,8 @@ export function WorkspaceShell({ children, project, role, email, nombre, puedeEs
         key={item.label}
         href={href}
         title={item.help}
+        target={item.path.startsWith('/editar/') ? '_blank' : undefined}
+        rel={item.path.startsWith('/editar/') ? 'noopener noreferrer' : undefined}
         onClick={() => setMenuOpen(false)}
         aria-current={active ? 'page' : undefined}
         className={`group flex items-center gap-3 border-l-2 py-3 transition-colors ${collapsed ? 'md:justify-center md:px-0' : 'items-start px-3'} ${active ? 'border-blanco bg-blanco-10 text-blanco' : 'border-transparent text-blanco-60 hover:border-blanco-40 hover:bg-blanco-05 hover:text-blanco'}`}

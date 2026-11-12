@@ -1,8 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icons';
 import {
   AVISO_CLIENTE_AJENO,
@@ -18,6 +16,17 @@ import {
 } from '@/lib/material';
 import { MENSAJE_CREDENCIALES_PENDIENTES, type ArchivoDrive, type CuentaGoogle } from '@/lib/drive';
 import { abrirPickerCarpeta, pedirTokenDrive, type CarpetaElegida } from '@/lib/drive-picker';
+import {
+  EDITOR_BRIDGE_VERSION,
+  bytesComoUint8Array,
+  crearNonceEditor,
+  normalizarMensajeEditorGuardado,
+  nombreVersionEditado,
+  protocoloEditorListo,
+  type EditorKind,
+  type EditorProtocol,
+  type EditorSaveMessage,
+} from '@/lib/editor-bridge';
 
 type Cliente = { slug: string; nombre: string };
 
@@ -39,6 +48,16 @@ type Props = {
 
 type Entrega = { enlace: string; vence: string; minutos: number; demo: boolean };
 
+type EditorPendiente = {
+  ventana: Window;
+  editor: EditorKind;
+  protocolo: EditorProtocol | null;
+  nonce: string;
+  archivo: ArchivoDrive;
+  carpetaId: string;
+  bytes: Promise<{ nombre: string; mimeType: string; bytes: ArrayBuffer }>;
+};
+
 /**
  * Material: la carpeta de Drive del equipo, los editores completos y la entrega.
  *
@@ -48,7 +67,8 @@ type Entrega = { enlace: string; vence: string; minutos: number; demo: boolean }
  *     `drive.file`). Se busca, se baja y se sube dentro de esa carpeta.
  *   - RR Imagen y RR Motion, servidos como aplicaciones completas del hub.
  *   - La entrega: solo la versión final, a almacenamiento privado, con un
- *     enlace firmado que vence.
+ *     enlace firmado que vence. Los guardados del editor vuelven a Drive como
+ *     versiones nuevas y no pisan el original.
  *   - El registro de quién subió, registró y entregó.
  *
  * LO QUE NO SE HACE
@@ -68,7 +88,6 @@ export function MaterialPanel({
   carpetaEquipo,
   eventosIniciales,
 }: Props) {
-  const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
   const [cuenta, setCuenta] = useState<CuentaGoogle | null>(null);
   const [carpeta, setCarpeta] = useState<CarpetaElegida | null>(null);
@@ -83,6 +102,7 @@ export function MaterialPanel({
   const [eventos, setEventos] = useState<EventoMaterialFila[]>(eventosIniciales);
   const [entregas, setEntregas] = useState<Record<string, Entrega>>({});
   const [registrados, setRegistrados] = useState<{ material: Material; blob: Blob }[]>([]);
+  const ventanasEditor = useRef(new Map<Window, EditorPendiente>());
 
   const slugs = useMemo(() => clientes.map((c) => c.slug), [clientes]);
 
@@ -168,13 +188,43 @@ export function MaterialPanel({
   }
 
   /**
-   * Open the complete packaged editor instead of a second simplified editor.
-   * The current artifact does not expose a verified file-handoff protocol, so
-   * the person imports the selected file with the editor's own controls.
+   * Opens the intact Craft application in a new tab and hands it the selected
+   * Drive bytes only after the editor proves it is the expected same-origin
+   * child. The Hub tab stays open and keeps the Drive token in memory.
    */
   function abrirEditor(archivo: ArchivoDrive) {
+    setError('');
     const tipo = archivo.esVideo ? 'video' : 'foto';
-    router.push(`/${cliente}/editar/${tipo}`);
+    const editor: EditorKind = archivo.esVideo ? 'rr-motion' : 'rr-imagen';
+    const nonce = crearNonceEditor();
+    const ventana = window.open(`/${cliente}/editar/${tipo}`, nonce);
+    if (!ventana) {
+      setError('El navegador bloqueó la pestaña del editor. Permite ventanas emergentes para este hub.');
+      return;
+    }
+
+    const bytes = (async () => {
+      const respuesta = await fetch('/api/drive/bajar', {
+        method: 'POST',
+        headers: cabecera(),
+        body: JSON.stringify({ archivoId: archivo.id }),
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok || typeof datos.bytes !== 'string' || !datos.bytes) {
+        throw new Error(datos?.error ?? 'Drive no entregó los bytes del archivo.');
+      }
+      return {
+        nombre: archivo.nombre,
+        mimeType: typeof datos.mimeType === 'string' && datos.mimeType ? datos.mimeType : archivo.mimeType,
+        bytes: base64AArrayBuffer(datos.bytes),
+      };
+    })();
+
+    ventanasEditor.current.set(ventana, { ventana, editor, protocolo: null, nonce, archivo, carpetaId: carpeta?.id ?? '', bytes });
+    void bytes.catch((fallo) => {
+      setError(fallo instanceof Error ? fallo.message : 'No se pudo bajar el archivo desde Drive.');
+    });
+    setAviso(`Abriendo ${archivo.nombre} en ${editor === 'rr-motion' ? 'RR Motion' : 'RR Imagen'}…`);
   }
 
   /** Entrega la versión final: almacenamiento privado y enlace que vence. */
@@ -259,7 +309,7 @@ export function MaterialPanel({
     }
   }
 
-  async function refrescarRegistro() {
+  const refrescarRegistro = useCallback(async () => {
     try {
       const respuesta = await fetch('/api/material/auditoria', { cache: 'no-store' });
       const datos = await respuesta.json();
@@ -267,7 +317,121 @@ export function MaterialPanel({
     } catch {
       /* Si el registro no responde, se conserva lo que ya había. */
     }
-  }
+  }, []);
+
+  const guardarSalidaEditor = useCallback(async (pendiente: EditorPendiente, mensaje: EditorSaveMessage) => {
+    const bytes = bytesComoUint8Array(mensaje.bytes);
+    const nombre = nombreVersionEditado(mensaje.nombre);
+    const respuesta = await fetch('/api/drive/subir', {
+      method: 'POST',
+      headers: cabecera(),
+      body: JSON.stringify({
+        carpetaId: pendiente.carpetaId,
+        nombre,
+        mimeType: mensaje.mimeType,
+        bytes: await bytesABase64(bytes),
+      }),
+    });
+    const datos = await respuesta.json();
+    if (!respuesta.ok) throw new Error(datos?.error ?? 'No se pudo guardar la salida del editor en Drive.');
+
+    const material: Material = {
+      id: idDeMaterial(),
+      nombre,
+      mimeType: mensaje.mimeType,
+      tamano: bytes.byteLength,
+      cliente: clienteDeNombre(nombre, slugs),
+      origen: 'drive',
+      driveId: datos.archivo?.id ?? null,
+      carpetaId: pendiente.carpetaId,
+      esImagen: mensaje.mimeType.startsWith('image/'),
+      esVideo: mensaje.mimeType.startsWith('video/'),
+      persona: cuenta?.correo ?? null,
+      fecha: new Date().toISOString(),
+      entregado: false,
+    };
+    await fetch('/api/material/registrar', {
+      method: 'POST',
+      headers: cabecera(),
+      body: JSON.stringify({ evento: 'registro', material }),
+    });
+    setAviso(`«${nombre}» quedó guardado como una nueva versión en Drive.`);
+    try {
+      const auditoria = await fetch('/api/material/auditoria', { cache: 'no-store' });
+      const datosAuditoria = await auditoria.json();
+      if (auditoria.ok && Array.isArray(datosAuditoria.eventos)) setEventos(datosAuditoria.eventos);
+    } catch {
+      /* La copia de Drive ya quedó hecha; se conserva el registro que había. */
+    }
+    await listar(pendiente.carpetaId, busqueda);
+    pendiente.ventana.postMessage(
+      { type: 'rr-editor-save-result', version: EDITOR_BRIDGE_VERSION, nonce: pendiente.nonce, ok: true, nombre },
+      window.location.origin,
+    );
+  }, [busqueda, cabecera, cuenta?.correo, listar, slugs]);
+
+  useEffect(() => {
+    function recibirMensaje(evento: MessageEvent) {
+      if (evento.origin !== window.location.origin) return;
+      const source = evento.source as Window | null;
+      if (!source) return;
+      const pendiente = ventanasEditor.current.get(source);
+      if (!pendiente) return;
+
+      const protocolo = protocoloEditorListo(evento.data, pendiente.editor);
+      if (protocolo) {
+        pendiente.protocolo = protocolo;
+        if (protocolo === 'rr' && typeof evento.data.nonce === 'string') pendiente.nonce = evento.data.nonce;
+        void pendiente.bytes
+          .then(({ nombre, mimeType, bytes }) => {
+            const transferible = bytes.slice(0);
+            const mensaje = protocolo === 'filmcraft'
+              ? {
+                  type: 'filmcraft:open',
+                  name: nombre,
+                  filename: nombre,
+                  mime: mimeType,
+                  nonce: pendiente.nonce,
+                  bytes: transferible,
+                }
+              : {
+                  protocol: 'rr-editor-bridge',
+                  type: 'rr-editor-open',
+                  version: EDITOR_BRIDGE_VERSION,
+                  editor: pendiente.editor,
+                  nonce: pendiente.nonce,
+                  filename: nombre,
+                  mime: mimeType,
+                  nombre,
+                  mimeType,
+                  bytes: transferible,
+                };
+            pendiente.ventana.postMessage(mensaje, window.location.origin, [transferible]);
+            setAviso(`«${nombre}» cargado en ${pendiente.editor === 'rr-motion' ? 'RR Motion' : 'RR Imagen'}.`);
+          })
+          .catch((fallo) => {
+            setError(fallo instanceof Error ? fallo.message : 'No se pudo cargar el archivo en el editor.');
+          });
+        return;
+      }
+
+      if (!pendiente.protocolo) return;
+      const guardado = normalizarMensajeEditorGuardado(evento.data, pendiente.editor, pendiente.protocolo);
+      if (guardado) {
+        if (guardado.nonce !== pendiente.nonce) return;
+        void guardarSalidaEditor(pendiente, guardado).catch((fallo) => {
+          setError(fallo instanceof Error ? fallo.message : 'No se pudo persistir la salida del editor.');
+          pendiente.ventana.postMessage(
+            { type: 'rr-editor-save-result', version: EDITOR_BRIDGE_VERSION, nonce: pendiente.nonce, ok: false },
+            window.location.origin,
+          );
+        });
+      }
+    }
+
+    window.addEventListener('message', recibirMensaje);
+    return () => window.removeEventListener('message', recibirMensaje);
+  }, [guardarSalidaEditor]);
 
   return (
     <div data-modulo="material" className="mx-auto grid max-w-6xl gap-8 px-5 py-8 md:px-10 md:py-12">
@@ -478,13 +642,14 @@ export function MaterialPanel({
                   )}
                   <div className="mt-auto flex flex-wrap gap-2">
                     {archivo.esVideo ? (
-                      <Link
-                        href={`/${cliente}/editar/video`}
+                      <button
+                        type="button"
                         data-testid={`material-editar-video-${archivo.id}`}
+                        onClick={() => void abrirEditor(archivo)}
                         className="btn-ghost min-h-[44px] justify-center"
                       >
                         Editar video
-                      </Link>
+                      </button>
                     ) : (
                       <button
                         type="button"
@@ -636,4 +801,20 @@ async function blobABase64(blob: Blob): Promise<string> {
 
 async function archivoABase64(archivo: File): Promise<string> {
   return blobABase64(archivo);
+}
+
+async function bytesABase64(bytes: Uint8Array): Promise<string> {
+  let binario = '';
+  const paso = 0x8000;
+  for (let indice = 0; indice < bytes.length; indice += paso) {
+    binario += String.fromCharCode(...bytes.subarray(indice, indice + paso));
+  }
+  return btoa(binario);
+}
+
+function base64AArrayBuffer(base64: string): ArrayBuffer {
+  const binario = atob(base64);
+  const bytes = new Uint8Array(binario.length);
+  for (let indice = 0; indice < binario.length; indice += 1) bytes[indice] = binario.charCodeAt(indice);
+  return bytes.buffer;
 }

@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   CAMPOS_ARCHIVO,
@@ -218,9 +220,20 @@ async function bajar(cuerpo: Record<string, unknown>, token: string | null) {
   if (!idDriveValido(archivoId)) return error('El archivo no es válido.');
 
   if (!token) {
-    // En modo ejemplo no hay bytes: el navegador pinta una imagen de muestra
-    // con el canvas. Devolver bytes de mentira sería peor que no devolverlos.
-    return NextResponse.json({ demo: true, bytes: null, mimeType: 'image/png' });
+    const esVideoDemo = archivoId === 'demo-archivo-candilejas-02';
+    const ruta = esVideoDemo
+      ? join(process.cwd(), 'public', 'editors', 'rr-motion', 'web-test.mp4')
+      : join(process.cwd(), 'public', 'brand', 'rr-brandmark.png');
+    try {
+      const bytes = await readFile(ruta);
+      return NextResponse.json({
+        demo: true,
+        bytes: bytes.toString('base64'),
+        mimeType: esVideoDemo ? 'video/mp4' : 'image/png',
+      });
+    } catch {
+      return error('El material de ejemplo no está disponible en este preview.', 500);
+    }
   }
 
   const respuesta = await fetch(`${URL_API_DRIVE}/files/${archivoId}?alt=media&supportsAllDrives=true`, {
