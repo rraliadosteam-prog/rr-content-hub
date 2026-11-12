@@ -121,7 +121,8 @@ export default function Formulario({ clientes }: { clientes: ClientePuerta[] }) 
     }
 
     const destino = next && next.startsWith('/') && !next.startsWith('//') ? next : '/select-project';
-    const callback = new URL('/auth/callback', window.location.origin);
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+    const callback = new URL('/auth/callback', siteUrl);
     callback.searchParams.set('next', destino);
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
