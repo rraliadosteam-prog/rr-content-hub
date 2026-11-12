@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <title>PhotoCraft</title>
+  <title>RR Imagen</title>
+  <link rel="icon" href="./favicon.png" type="image/png">
   
 <script type="module">
-import init, * as bindings from './photocraft-web-7f57f61beb87576c.js';
-const wasm = await init({ module_or_path: './photocraft-web-7f57f61beb87576c_bg.wasm' });
+import init, * as bindings from './photocraft-web-8784b3873a7fb029.js';
+const wasm = await init({ module_or_path: './photocraft-web-8784b3873a7fb029_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -37,17 +38,17 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     #photocraft_stopped a { color: #ffffff; }
     #photocraft_stopped_detail { color: #b8b8b8; }
   </style>
-<link rel="modulepreload" href="./photocraft-web-7f57f61beb87576c.js" crossorigin="anonymous" integrity="sha384-aM6ET7YEc9ObR12WJ+oT/zSAYmjkkcaVCvEpxAkI/mP4yD6pa8V/0ffxh+vDrCKq"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./photocraft-web-7f57f61beb87576c_bg.wasm" crossorigin="anonymous" integrity="sha384-JALJBVymxfBBfGua1jHgSi0ULIm+8z7xcLyX1WzoKlWIaI0GWR7fXoQFAAmOoOQH" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./photocraft-web-8784b3873a7fb029.js" crossorigin="anonymous" integrity="sha384-aM6ET7YEc9ObR12WJ+oT/zSAYmjkkcaVCvEpxAkI/mP4yD6pa8V/0ffxh+vDrCKq"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./photocraft-web-8784b3873a7fb029_bg.wasm" crossorigin="anonymous" integrity="sha384-FpVKUsYE3SNM5mG/XbMmpNNMu/w7e8D6e14JaOInvbisWi5cj5zFEnS7TSw0NMVI" as="fetch" type="application/wasm"></head>
 <body>
   <canvas id="photocraft_canvas"></canvas>
   <div id="photocraft_loading">
-    <p>Loading PhotoCraft&hellip;</p>
-    <p id="photocraft_stalled">This is taking longer than usual. If PhotoCraft doesn't start, its files may have failed to
+    <p>Loading RR Imagen&hellip;</p>
+    <p id="photocraft_stalled">This is taking longer than usual. If RR Imagen doesn't start, its files may have failed to
       download or come from a different version of this page. <a href="">Reload</a> to try again; the browser
       console lists what failed.</p>
   </div>
   <div id="photocraft_stopped" hidden role="alert">
-    <p><strong>PhotoCraft stopped.</strong></p>
+    <p><strong>RR Imagen stopped.</strong></p>
     <p>Changes since the last save in this tab can't be recovered. <a href="">Reload</a> to start again.</p>
     <p id="photocraft_stopped_detail"></p>
   </div>

@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>RR Video Editor</title>
+  <title>RR Motion</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1c1f; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -28,10 +29,10 @@
 </head>
 <body>
   <canvas id="filmcraft_canvas"></canvas>
-  <div id="loading"><div class="brand" aria-hidden="true">RR</div><div id="status">Loading RR Video Editor…</div></div>
+  <div id="loading"><div class="brand" aria-hidden="true">RR</div><div id="status">Loading RR Motion…</div></div>
   <div id="fatal" role="alertdialog" aria-labelledby="fatal-title">
     <div class="box">
-      <h1 id="fatal-title">RR Video Editor stopped working</h1>
+      <h1 id="fatal-title">RR Motion stopped working</h1>
       <div>Unsaved changes are kept in the browser every few seconds and come back when you reload.</div>
       <pre id="fatal-msg"></pre>
       <button id="fatal-reload" type="button">Reload</button>
@@ -64,9 +65,9 @@
     addEventListener("unhandledrejection", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.reason)) window.filmcraftFatal(ev.reason); });
   </script>
   <script type="module">
-    // `bb8790b539774c2b` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+    // `61f9678009e29df1` is replaced by `cargo xtask web` with a hash of the build: the glue and the
     // wasm are cached as immutable, so their URLs must change with every build.
-    const build = "bb8790b539774c2b";
+    const build = "61f9678009e29df1";
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);
@@ -85,7 +86,7 @@
         location.replace(location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
       } else {
         const s = document.getElementById("status");
-        if (s) { s.className = "err"; s.textContent = "RR Video Editor failed to start:\n" + text; }
+        if (s) { s.className = "err"; s.textContent = "RR Motion failed to start:\n" + text; }
       }
       throw e;
     }

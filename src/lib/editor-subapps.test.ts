@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +13,7 @@ describe('exact Craft editor applications inside Content Hub', () => {
     const videoRoot = join(ROOT, 'public/editors/rr-motion');
     const imageRoot = join(ROOT, 'public/editors/rr-imagen');
 
-    expect(source('public/editors/rr-motion/index.html')).toContain('<title>RR Video Editor</title>');
+    expect(source('public/editors/rr-motion/index.html')).toContain('<title>RR Motion</title>');
     expect(existsSync(join(videoRoot, 'filmcraft_web.js'))).toBe(true);
     expect(existsSync(join(videoRoot, 'filmcraft_web_bg.wasm'))).toBe(true);
     expect(existsSync(join(videoRoot, 'audio-worklet.js'))).toBe(true);
@@ -21,9 +21,12 @@ describe('exact Craft editor applications inside Content Hub', () => {
     expect(existsSync(join(videoRoot, 'licenses/RR-FORK-NOTICE.md'))).toBe(true);
     expect(existsSync(join(videoRoot, 'licenses/ATTRIBUTION.md'))).toBe(true);
 
-    expect(source('public/editors/rr-imagen/index.html')).toContain('<title>PhotoCraft</title>');
-    expect(existsSync(join(imageRoot, 'photocraft-web-7f57f61beb87576c.js'))).toBe(true);
-    expect(existsSync(join(imageRoot, 'photocraft-web-7f57f61beb87576c_bg.wasm'))).toBe(true);
+    expect(source('public/editors/rr-imagen/index.html')).toContain('<title>RR Imagen</title>');
+    const imageAssets = readdirSync(imageRoot);
+    const imageGlue = imageAssets.find((file) => /^photocraft-web-[a-f0-9]+\.js$/.test(file));
+    const imageWasm = imageAssets.find((file) => /^photocraft-web-[a-f0-9]+_bg\.wasm$/.test(file));
+    expect(imageGlue).toBeDefined();
+    expect(imageWasm).toBeDefined();
     expect(existsSync(join(imageRoot, 'snippets/eframe-d31a8450ea12dfc1/inline0.js'))).toBe(true);
     expect(existsSync(join(imageRoot, 'licenses/ATTRIBUTION.md'))).toBe(true);
     expect(existsSync(join(imageRoot, 'licenses/LICENSE-brand.txt'))).toBe(true);
