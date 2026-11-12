@@ -6,7 +6,9 @@ import type { NextConfig } from "next";
  */
 const isDevelopment = process.env.NODE_ENV !== "production";
 const scriptSrc = [
-  "script-src 'self' 'unsafe-inline'",
+  // Rust/WASM editors need WebAssembly compilation in the browser. This is
+  // narrower than `unsafe-eval`: it does not enable arbitrary string eval.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   isDevelopment ? "'unsafe-eval'" : "",
   "https://platform.instagram.com",
   // Google Picker y Google Identity Services (el módulo de material).
