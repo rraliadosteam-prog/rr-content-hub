@@ -52,9 +52,18 @@
  *     '/api/admin',
  *   ];
  */
-const CERRADAS: { prefijo: string; razon: string }[] = [];
+const PUBLICAS = [
+  '/login',
+  '/auth',
+  '/manifest.webmanifest',
+  '/sw.js',
+  '/offline',
+  '/no-access',
+  '/app',
+] as const;
 
-/** ¿Esta ruta se sirve sin sesion? */
+/** ¿Esta ruta se sirve sin sesión de Google? */
 export function esPublica(path: string): boolean {
-  return !CERRADAS.some((c) => path === c.prefijo || path.startsWith(`${c.prefijo}/`));
+  if (path === '/api' || path.startsWith('/api/')) return true;
+  return PUBLICAS.some((prefijo) => path === prefijo || path.startsWith(`${prefijo}/`));
 }

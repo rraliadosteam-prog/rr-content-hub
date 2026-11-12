@@ -49,42 +49,25 @@ function codigo(ruta: string): string {
  * se documenta que comprueba la MECÁNICA de la función, no la política de hoy.
  */
 describe('la puerta del hub se queda abierta', () => {
-  it('esPublica devuelve true para todo lo que se le pase', () => {
-    // La puerta abierta: cualquier ruta es pública, incluidas las APIs y las que
-    // antes rebotaban.
-    for (const ruta of [
-      '/',
-      '/login',
-      '/wundeer',
-      '/candilejas',
-      '/satiro',
-      '/boga',
-      '/api/entrar',
-      '/api/ideas',
-      '/api/workspace/mover',
-      '/auditoria',
-      '/offline',
-      '/manifest.webmanifest',
-      '/sw.js',
-    ]) {
+  it('esPublica deja abiertos solo OAuth, PWA y APIs con sus propios guards', () => {
+    for (const ruta of ['/login', '/auth/callback', '/api/entrar', '/api/ideas', '/offline', '/manifest.webmanifest', '/sw.js', '/app/icono-192.png']) {
       expect(esPublica(ruta)).toBe(true);
+    }
+    for (const ruta of ['/', '/wundeer', '/candilejas', '/satiro', '/boga', '/auditoria', '/editors/rr-motion/index.html']) {
+      expect(esPublica(ruta)).toBe(false);
     }
   });
 
-  it('no hay ninguna ruta cerrada declarada', () => {
-    // Si alguien añade una entrada a CERRADAS, esto se pone rojo y tiene que llevar una explicacion
-    // cuando cambia el modo de acceso: aqui esta en forma de test.
-    expect(esPublica('/')).toBe(true);
-    // Una ruta larga y rara tampoco debe estar cerrada "porerror".
+  it('una ruta desconocida queda protegida por defecto', () => {
+    expect(esPublica('/')).toBe(false);
+    expect(esPublica('/ruta-privada-no-declarada')).toBe(false);
     expect(esPublica('/api/lo-que-sea/anidado/mas')).toBe(true);
   });
 
-  it('el middleware NO manda a /login', () => {
-    // `/login` puede aparecer en un comentario que explique que ya no existe, y
-    // por eso se lee el CODIGO, no el archivo entero.
+  it('el middleware redirige a Google cuando falta sesión', () => {
     const c = codigo('src/lib/supabase/middleware.ts');
-    expect(c).not.toMatch(/url\.pathname\s*=\s*'\/login'/);
-    expect(c).not.toMatch(/redirect\('\/login'\)/);
+    expect(c).toMatch(/supabase\.auth\.getUser/);
+    expect(c).toMatch(/redirect\(new URL\(`\/login\?next=/);
   });
 
   it('la pantalla de login existe y es la puerta por codigo', () => {
@@ -107,8 +90,10 @@ describe('la puerta del hub se queda abierta', () => {
     // La lista de clientes sale del servidor (de `rr_hub_projects`), no de una
     // constante escrita a mano.
     expect(pagina).toMatch(/getClientesParaLaPuerta/);
-    // Y no se inventa una sesión de Supabase: la puerta es el código.
-    expect(pagina).not.toMatch(/supabase\.auth|signInWith|signIn\(/);
+    // El formulario conserva la puerta demo, pero producción usa Google.
+    const formulario = codigo('src/app/login/formulario.tsx');
+    expect(formulario).toMatch(/signInWithOAuth/);
+    expect(formulario).toMatch(/NEXT_PUBLIC_HUB_DEMO/);
   });
 
   it('la portada no rebota a una pantalla de acceso', () => {
@@ -217,7 +202,7 @@ describe('la puerta del hub se queda abierta', () => {
     // Los archivos que la enlazan son los esperados: la portada y la barra.
     for (const culpable of culpables) {
       expect(
-        ['src/app/page.tsx', 'src/components/workspace-shell.tsx', 'src/app/login/formulario.tsx'],
+        ['src/app/page.tsx', 'src/components/workspace-shell.tsx', 'src/app/login/formulario.tsx', 'src/app/api/entrar/route.ts', 'src/app/auth/callback/route.ts', 'src/lib/public-rutas.ts', 'src/lib/supabase/middleware.ts'],
         `este archivo enlaza a /login y no se esperaba: ${culpable}`,
       ).toContain(culpable);
     }

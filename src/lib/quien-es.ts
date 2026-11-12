@@ -1,35 +1,38 @@
 import { cookies } from 'next/headers';
+import { createClient } from '@/lib/supabase/server';
+import { DEMO_MODE } from '@/lib/demo-mode';
 import { leerSesion, NOMBRE_COOKIE } from '@/lib/hub-session';
 
 /**
- * Quién es la persona que está llamando, según la cookie del hub.
+ * Returns the authenticated Google identity plus the optional project context.
  *
- * Este es el sustituto de `supabase.auth.getUser()` desde que la puerta es un
- * código por cliente (2026-09-28). Antes, saber quién llamaba costaba una ida a
- * la red en cada página; ahora es leer una cookie firmada que ya está en la
- * petición.
- *
- * Lo que devuelve:
- *
- * - `email` es cómo se le reconoce: es la llave en `rr_hub_profiles` y en
- *   `rr_hub_access`. No es una cuenta de Supabase y no se puede iniciar sesión
- *   con él; es solo el identificador de la persona dentro del hub.
- *
- * - `proyecto` es el cliente con el que se entró. Viene en la cookie, y por eso
- *   una persona que está en dos clientes tiene dos puertas distintas: entrar por
- *   la de Wundeer da una cookie de Wundeer.
- *
- * Lo que NO hace: decidir permisos. Que haya cookie solo dice que alguien entró
- * por una puerta válida. Si puede escribir, aprobar o administrar se decide en
- * `rr_hub_access` y en `rr_hub_profiles.global_role`, que se comprueban contra la
- * base. Una cookie válida sin fila de acceso es una puerta que no da permiso
- * ninguno, y por eso esta función devuelve el correo y no el rol.
+ * Production identity comes from Supabase Auth and cannot be fabricated by
+ * editing the project-context cookie. Demo mode keeps the signed local cookie
+ * for isolated UI/E2E work without real Google credentials.
  */
 export async function quienEs(): Promise<{ email: string; nombre: string; proyecto: string } | null> {
   const cookieStore = await cookies();
-  const sesion = leerSesion(cookieStore.get(NOMBRE_COOKIE)?.value);
-  if (!sesion) return null;
-  return { email: sesion.email, nombre: sesion.nombre, proyecto: sesion.proyecto };
+  const contexto = leerSesion(cookieStore.get(NOMBRE_COOKIE)?.value);
+
+  if (DEMO_MODE) {
+    if (!contexto) return null;
+    return { email: contexto.email, nombre: contexto.nombre, proyecto: contexto.proyecto };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return null;
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const email = user?.email?.trim().toLowerCase();
+  if (!user || !email) return null;
+
+  const nombre =
+    user.user_metadata?.full_name
+    ?? user.user_metadata?.name
+    ?? contexto?.nombre
+    ?? email.split('@')[0];
+
+  return { email, nombre, proyecto: contexto?.proyecto ?? '' };
 }
 
 /** Solo el correo, que es lo que casi todo lo que decide permisos necesita. */

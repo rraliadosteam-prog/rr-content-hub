@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { entrarConCodigo, type ClienteConCodigo } from '@/lib/hub-client';
+import { createBrowserSupabaseClient } from '@/lib/supabase/browser';
 import { Icon } from '@/components/ui/icons';
 import { destinoTrasEntrar } from '@/lib/destino-login';
 import type { ClientePuerta } from '@/lib/puerta';
@@ -109,7 +110,30 @@ export default function Formulario({ clientes }: { clientes: ClientePuerta[] }) 
     setElegido(resultado.personas[0]?.correo ?? '');
   }
 
-  /** Cliente y persona: se entra. */
+  async function entrarConGoogle() {
+    setCargando(true);
+    setError('');
+    const supabase = createBrowserSupabaseClient();
+    if (!supabase) {
+      setCargando(false);
+      setError('El inicio de sesión no está configurado. Avísale a Dirección.');
+      return;
+    }
+
+    const destino = next && next.startsWith('/') && !next.startsWith('//') ? next : '/select-project';
+    const callback = new URL('/auth/callback', window.location.origin);
+    callback.searchParams.set('next', destino);
+    const { error: authError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } },
+    });
+    if (authError) {
+      setCargando(false);
+      setError('No pudimos abrir Google. Inténtalo de nuevo.');
+    }
+  }
+
+  /** Cliente y persona: se entra en modo demo aislado. */
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     if (!cliente || !elegido) {
@@ -130,6 +154,34 @@ export default function Formulario({ clientes }: { clientes: ClientePuerta[] }) 
     // terminaba en el tablero, con la impresión de que el link estaba roto.
     router.push(destinoTrasEntrar(next, cliente.slug));
     router.refresh();
+  }
+
+  if (process.env.NEXT_PUBLIC_HUB_DEMO !== 'true') {
+    const errorDeOAuth = params.get('error');
+    return (
+      <main className="mx-auto max-w-md px-6 py-20">
+        <p className="mb-8 flex items-center gap-2.5" aria-label="RR Aliados">
+          <span aria-hidden="true" className="block h-6 w-6 bg-fucsia" />
+          <span className="font-display text-sm font-bold tracking-[0.28em] text-blanco">RR ALIADOS</span>
+        </p>
+        <h1 className="font-display text-3xl font-bold text-blanco">Entrar al Content Hub</h1>
+        <p className="mt-3 text-sm leading-6 text-blanco-60">
+          Usá tu cuenta de Google autorizada por Dirección. La sesión queda guardada para que tus comentarios,
+          guiones y archivos tengan una identidad verificable.
+        </p>
+        {(error || errorDeOAuth) && (
+          <p role="alert" className="mt-6 border-l-2 border-mostaza bg-mostaza/10 px-4 py-3 text-sm leading-6 text-mostaza">
+            {error || 'No pudimos completar el inicio de sesión.'}
+          </p>
+        )}
+        <button type="button" onClick={entrarConGoogle} disabled={cargando} className="btn-brutal mt-8 w-full disabled:opacity-50">
+          {cargando ? 'ABRIENDO GOOGLE…' : 'CONTINUAR CON GOOGLE'}
+        </button>
+        <p className="mt-6 text-xs leading-5 text-blanco-50">
+          Si ves “acceso pendiente”, Dirección debe asignarte un cliente y un rol desde Administración.
+        </p>
+      </main>
+    );
   }
 
   return (

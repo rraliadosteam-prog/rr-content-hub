@@ -71,8 +71,10 @@ export async function entrarConCodigo(
   };
 }
 
-/** Salir: la cookie se borra y la persona vuelve a la puerta. */
+/** Salir: cierra Google en producción y la cookie local en demo. */
 export async function salir() {
+  const supabase = (await import('@/lib/supabase/browser')).createBrowserSupabaseClient();
+  if (supabase) await supabase.auth.signOut();
   await fetch('/api/entrar', { method: 'DELETE' });
   // Limpia el selector de perfil para que el siguiente usuario tenga que
   // elegirlo de nuevo (seguridad: no dejar perfil persistente entre sesiones).

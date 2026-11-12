@@ -100,21 +100,17 @@ describe('El hub se puede instalar como app', () => {
     ]) {
       expect(esPublica(ruta), `${ruta} deberia servirse sin sesion`).toBe(true);
     }
-    // Y DESDE 2026-10-02 TAMBIEN LOS CLIENTES. Antes esta lista afirmaba que
-    // `/wundeer` NO debia servirse sin sesion, y era lo correcto con una puerta
-    // cerrada: sin codigo no habia clientes.
-    //
-    // Con la puerta abierta, estas cuatro rutas se sirven sin sesion. El cliente
-    // se elige escribiendo el slug en la URL, que es lo unico que la puerta
-    // hacia antes.
-    for (const ruta of ['/wundeer', '/candlejas', '/api/votar', '/wundeer/ideas/x1']) {
-      expect(esPublica(ruta), `${ruta} deberia servirse sin sesion`).toBe(true);
+    // Las páginas de clientes y de los editores exactos quedan protegidas por
+    // Google; las APIs siguen llegando a sus guards para devolver 401/403 JSON.
+    for (const ruta of ['/wundeer', '/candlejas', '/wundeer/ideas/x1', '/editors/rr-motion/index.html']) {
+      expect(esPublica(ruta), `${ruta} deberia requerir sesion`).toBe(false);
     }
+    expect(esPublica('/api/votar')).toBe(true);
     // El proxy tiene que usar ESA funcion, no su propia copia: dos reglas
     // distintas en dos sitios divergen sin que nada se entere.
     const mw = leer('src/lib/supabase/middleware.ts');
     expect(mw).toMatch(/import \{ esPublica \} from '@\/lib\/public-rutas'/);
-    expect(mw).toMatch(/if \(esPublica\(path\)\)/);
+    expect(mw).toMatch(/esPublica\(path\)/);
   });
 
   it('la app se abre en la portada, no en un 307 al login', () => {
@@ -140,9 +136,9 @@ describe('El hub se puede instalar como app', () => {
 
     // Y la regla se EJERTA, no se lee: un test que mirase el texto de
     // `public-rutas.ts` pasaría en verde con la lista medio vacía.
-    expect(esPublica('/')).toBe(true);
+    expect(esPublica('/')).toBe(false);
     expect(esPublica('/login')).toBe(true);
-    expect(esPublica('/wundeer')).toBe(true);
+    expect(esPublica('/wundeer')).toBe(false);
     expect(esPublica('/api/entrar')).toBe(true);
   });
 

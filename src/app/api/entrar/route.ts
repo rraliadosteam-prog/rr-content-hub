@@ -47,6 +47,13 @@ export async function POST(request: Request) {
   const origen = origenDe(request);
   const path = '/api/entrar';
 
+  if (!DEMO_MODE) {
+    return NextResponse.json(
+      { error: 'El acceso de producción usa Google. Volvé a /login para continuar.' },
+      { status: 410 },
+    );
+  }
+
   const ok = await checkDbLimit(origen, path);
   if (!ok) {
     const espera = await retryAfterDb(origen, path);
