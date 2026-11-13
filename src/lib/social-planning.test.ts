@@ -9,7 +9,32 @@ import {
   solicitarCambios,
 } from './social-planning';
 
-describe('Plan de publicacion de Wundeer', () => {
+describe('Planes de publicación del Hub', () => {
+  it('Pesquera Oro del Mar tiene perfil de audiencias y plan comercial sin inventar datos operativos', () => {
+    const plan = planPublicacionDe('pesquera-oro-del-mar');
+
+    expect(plan).not.toBeNull();
+    expect(plan?.perfil.nombre).toBe('Pesquera Oro del Mar');
+    expect(plan?.perfil.usuario).toBe('pesquera.orodelmar');
+    expect(plan?.audiencias).toHaveLength(2);
+    expect(plan?.audiencias?.[0].prioridad).toBe('principal');
+    expect(plan?.audiencias?.[0].nombre).toMatch(/mayoristas/i);
+    expect(plan?.audiencias?.[1].prioridad).toBe('secundaria');
+    expect(plan?.pilares).toHaveLength(5);
+    expect(plan?.kpis?.length).toBeGreaterThanOrEqual(4);
+    expect(plan?.siguientesAcciones?.length).toBeGreaterThanOrEqual(4);
+    expect(plan?.publicaciones).toHaveLength(9);
+    expect(plan?.pautas).toHaveLength(3);
+    expect(plan?.publicaciones.every((post) => post.mediaUrl === '')).toBe(true);
+    expect(plan?.perfil.corte).toBe('2026-11-09');
+  });
+
+  it('un cliente sin plan no recibe un plan de otro cliente', () => {
+    expect(planPublicacionDe('boga')).toBeNull();
+    expect(planPublicacionDe('')).toBeNull();
+    expect(planPublicacionDe(undefined)).toBeNull();
+  });
+
   it('Wundeer tiene un plan mock local con perfil, 9 publicaciones organicas, pautas y prototipo', () => {
     const plan = planPublicacionDe('wundeer');
 
@@ -22,12 +47,6 @@ describe('Plan de publicacion de Wundeer', () => {
     expect(plan?.pautas).toHaveLength(3);
     expect(plan?.publicaciones.map((p) => p.slot)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(plan?.pautas.map((p) => p.slot)).toEqual([1, 2, 3]);
-  });
-
-  it('un cliente sin plan no recibe el mock de Wundeer', () => {
-    expect(planPublicacionDe('boga')).toBeNull();
-    expect(planPublicacionDe('')).toBeNull();
-    expect(planPublicacionDe(undefined)).toBeNull();
   });
 
   it('ordena por slot aunque el arreglo llegue revuelto', () => {

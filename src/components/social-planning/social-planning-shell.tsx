@@ -139,7 +139,7 @@ function InstagramMock({ plan, posts, seleccionadoId, onSeleccionar, onAbrir, on
         <div className="flex items-center gap-5">
           <div className="rounded-full bg-[linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7)] p-[3px]">
             <div className="rounded-full bg-black p-[3px]">
-              <Image src={plan.perfil.logo} alt="Logo Wundeer" width={82} height={82} className="h-[74px] w-[74px] rounded-full object-cover" />
+              {plan.perfil.logo ? <Image src={plan.perfil.logo} alt={`Logo ${plan.perfil.nombre}`} width={82} height={82} className="h-[74px] w-[74px] rounded-full object-cover" /> : <span className="grid h-[74px] w-[74px] place-items-center rounded-full bg-[#0f5664] font-display text-2xl font-bold text-white">{plan.perfil.nombre.split(' ').map((parte) => parte[0]).join('').slice(0, 2)}</span>}
             </div>
           </div>
           <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center">
@@ -151,9 +151,9 @@ function InstagramMock({ plan, posts, seleccionadoId, onSeleccionar, onAbrir, on
 
         <div className="mt-4 text-sm leading-5">
           <p className="font-semibold">{plan.perfil.nombre}</p>
-          <p className="text-[#a8a8a8]">Marca de ropa</p>
+          <p className="text-[#a8a8a8]">{plan.perfil.categoria ?? 'Perfil de marca'}</p>
           <p className="mt-1 text-[#f5f5f5]">{plan.perfil.bio}</p>
-          <p className="mt-1 font-semibold text-[#e0f1ff]">wundeer.co</p>
+          <p className="mt-1 font-semibold text-[#e0f1ff]">@{plan.perfil.usuario}</p>
         </div>
 
         <div className="mt-4 grid grid-cols-[1fr_1fr_44px] gap-2">
@@ -224,7 +224,7 @@ function PautaMock({ plan, posts, seleccionadoId, onSeleccionar, onAbrir }: {
         <span className="rounded-md bg-[#262626] px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#a8a8a8]">Vista de anuncio</span>
       </div>
       <div className="flex items-center gap-3 px-4 py-3">
-        <Image src={plan.perfil.logo} alt="Logo Wundeer" width={42} height={42} className="h-10 w-10 rounded-full border border-[#363636] object-cover" />
+        {plan.perfil.logo ? <Image src={plan.perfil.logo} alt={`Logo ${plan.perfil.nombre}`} width={42} height={42} className="h-10 w-10 rounded-full border border-[#363636] object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full border border-[#363636] bg-[#0f5664] font-display text-sm font-bold text-white">{plan.perfil.nombre.split(' ').map((parte) => parte[0]).join('').slice(0, 2)}</span>}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{plan.perfil.usuario}</p>
           <p className="text-xs text-[#a8a8a8]">Patrocinado</p>
@@ -642,7 +642,7 @@ export function SocialPlanningShell({ initialPlan, permisos }: { initialPlan: So
     <div className="mx-auto max-w-[1440px] px-5 py-8 md:px-10 md:py-12">
       <header className="grid gap-6 border-b border-blanco-20 pb-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mostaza">Wundeer · planificación de redes</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mostaza">{initialPlan.perfil.nombre} · planificación de redes</p>
           <h1 className="display-title mt-3">Plan de publicación</h1>
           <p className="mt-5 max-w-3xl text-base leading-8 text-blanco-70">Dos flujos locales y separados: la grilla orgánica imita el perfil de Instagram; la pauta muestra el anuncio como lo verá la audiencia. Ambos permiten portada, descripción, orden, aprobación y feedback sin tocar producción.</p>
         </div>
@@ -686,6 +686,77 @@ export function SocialPlanningShell({ initialPlan, permisos }: { initialPlan: So
           </button>}
         </div>
       </header>
+
+      {initialPlan.audiencias && initialPlan.audiencias.length > 0 && (
+        <section className="mt-10 border border-blanco-20 bg-blanco-05 p-5 sm:p-7" aria-label="Audiencias prioritarias">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">[PERFIL DE CLIENTES]</p>
+              <h2 className="mt-3 font-display text-4xl font-bold uppercase text-blanco">Audiencias prioritarias</h2>
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-blanco-60">Hipótesis de trabajo para ordenar contenido y pauta. Los datos operativos faltantes quedan visibles para validarlos antes de publicar.</p>
+            </div>
+            {initialPlan.perfil.corte && <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-blanco-50">Corte de fuentes: {initialPlan.perfil.corte}</p>}
+          </div>
+          <div className="mt-6 grid gap-px border border-blanco-20 bg-blanco-20 lg:grid-cols-2">
+            {initialPlan.audiencias.map((audiencia) => (
+              <article key={audiencia.nombre} className="bg-negro p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-display text-2xl font-bold text-blanco">{audiencia.nombre}</h3>
+                  <span className="border border-mostaza px-2 py-1 font-mono text-[10px] uppercase text-mostaza">{audiencia.prioridad}</span>
+                </div>
+                <p className="mt-4 text-sm leading-7 text-blanco-70">{audiencia.necesidad}</p>
+                <p className="mt-4 border-l-2 border-orquidea pl-3 text-sm leading-7 text-blanco-80"><strong>Propuesta:</strong> {audiencia.propuesta}</p>
+                <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.08em] text-fucsia">CTA: {audiencia.cta}</p>
+                <p className="mt-4 border-t border-blanco-20 pt-4 text-xs leading-6 text-blanco-50"><strong>Por confirmar:</strong> {audiencia.porConfirmar}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(initialPlan.pilares?.length || initialPlan.kpis?.length || initialPlan.siguientesAcciones?.length) && (
+        <section className="mt-10 grid gap-px border border-blanco-20 bg-blanco-20 lg:grid-cols-2" aria-label="Plan de contenido y medición">
+          {initialPlan.pilares && initialPlan.pilares.length > 0 && (
+            <div className="bg-negro p-5 sm:p-7">
+              <p className="eyebrow">[ARQUITECTURA DE CONTENIDO]</p>
+              <h2 className="mt-3 font-display text-3xl font-bold uppercase text-blanco">Pilares y formatos</h2>
+              <div className="mt-6 space-y-5">
+                {initialPlan.pilares.map((pilar) => (
+                  <article key={pilar.nombre} className="border-b border-blanco-20 pb-5 last:border-0 last:pb-0">
+                    <h3 className="font-display text-xl font-bold text-blanco">{pilar.nombre}</h3>
+                    <p className="mt-2 text-sm leading-6 text-blanco-70">{pilar.objetivo}</p>
+                    <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.08em] text-orquidea">{pilar.formatos.join(' · ')}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+          {initialPlan.kpis && initialPlan.kpis.length > 0 && (
+            <div className="bg-negro p-5 sm:p-7">
+              <p className="eyebrow">[MEDICIÓN DE NEGOCIO]</p>
+              <h2 className="mt-3 font-display text-3xl font-bold uppercase text-blanco">KPIs sin promesas inventadas</h2>
+              <div className="mt-6 space-y-4">
+                {initialPlan.kpis.map((kpi) => (
+                  <article key={kpi.nombre} className="border-l-2 border-mostaza pl-3">
+                    <h3 className="font-display text-lg font-bold text-blanco">{kpi.nombre}</h3>
+                    <p className="mt-1 text-sm leading-6 text-blanco-70">{kpi.medicion}</p>
+                    <p className="mt-2 font-mono text-[10px] leading-5 text-blanco-50"><strong>Línea base:</strong> {kpi.lineaBase} <strong>Objetivo:</strong> {kpi.objetivo}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+          {initialPlan.siguientesAcciones && initialPlan.siguientesAcciones.length > 0 && (
+            <div className="bg-negro p-5 sm:col-span-2 sm:p-7">
+              <p className="eyebrow">[SIGUIENTES ACCIONES]</p>
+              <h2 className="mt-3 font-display text-3xl font-bold uppercase text-blanco">Antes de publicar</h2>
+              <ol className="mt-5 grid gap-3 md:grid-cols-2">
+                {initialPlan.siguientesAcciones.map((accion, indice) => <li key={accion} className="flex gap-3 border border-blanco-20 p-4 text-sm leading-6 text-blanco-70"><span className="font-mono text-mostaza">{String(indice + 1).padStart(2, '0')}</span><span>{accion}</span></li>)}
+              </ol>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="mt-10">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">

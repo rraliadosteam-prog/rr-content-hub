@@ -14,6 +14,17 @@ describe('pantalla local de Plan de publicacion', () => {
     expect(page).toMatch(/notFound/);
   });
 
+  it('renderiza el perfil de audiencias y el plan de contenido junto al mock tipo Instagram', () => {
+    const componente = readFileSync(rutaComponente, 'utf8');
+
+    expect(componente).toMatch(/Audiencias prioritarias/);
+    expect(componente).toMatch(/audiencias/);
+    expect(componente).toMatch(/audiencia\.prioridad/);
+    expect(componente).toMatch(/Pilares y formatos/);
+    expect(componente).toMatch(/KPIs sin promesas inventadas/);
+    expect(componente).toMatch(/SIGUIENTES ACCIONES/);
+  });
+
   it('renderiza un mock tipo Instagram con drag and drop, aprobacion e iframe', () => {
     expect(existsSync(rutaComponente)).toBe(true);
     const componente = readFileSync(rutaComponente, 'utf8');
