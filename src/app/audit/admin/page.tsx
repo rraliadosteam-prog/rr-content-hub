@@ -43,6 +43,7 @@ export default async function AuditAdmin() {
       <p className="eyebrow">[AUDITORÍA · PANEL ADMINISTRATIVO · SOLO LECTURA]</p>
       <h1 className="display-title">Equipo y accesos.</h1>
       <p className="mt-5 max-w-2xl text-sm leading-7 text-blanco-60">Quién existe, con qué rol global, qué proyecto tiene asignado y qué invitaciones siguen pendientes de primer ingreso. Nada de esto se puede modificar desde aquí.</p>
+      <Link href="/audit/admin/import" className="mt-6 inline-flex min-h-11 items-center border border-fucsia px-4 py-3 font-mono text-[10px] text-blanco hover:bg-fucsia/20">IMPORTAR MÁS MARCAS →</Link>
       {!open && (
         <p className="mt-5 border border-mostaza px-4 py-3 font-mono text-[10px] text-mostaza">
           VENTANA DE AUDITORÍA CERRADA. Lo que ves abajo es una foto de la última vez
