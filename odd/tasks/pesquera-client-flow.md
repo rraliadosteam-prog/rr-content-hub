@@ -17,7 +17,7 @@ All implementation workers read through `## Log` before changing files.
 - T1 — S1/S3 — reproduce the one-idea symptom and identify the visibility/action boundary — done — commit: 0feed9f.
 - T2 — S3-S5 — correct client-visible scope and server-authorized decision actions — done — commit: 0feed9f.
 - T3 — S2/S4 — simplify the client review flow and make the 16-item count/action state explicit — done — commit: 0feed9f.
-- T4 — S1-S6 — focused tests, deploy, and production verification — in progress — commit: 0feed9f.
+- T4 — S1-S6 — focused tests, deploy, and production verification — blocked pending authorized admin mutation — commit: ea3b616.
 
 ## Log
 
