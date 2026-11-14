@@ -27,9 +27,10 @@ function ageOf(idea: any): number | null {
  * completitud de la información y responsable. Así una pieza se reconoce igual
  * en el tablero, en la lista y en su cola — sin reaprender nada por pantalla.
  */
-export function QueueSection({ title, eyebrow, description, guide, ideas, projectSlug, empty, showPipeline = false, notice }: {
+export function QueueSection({ title, eyebrow, description, guide, ideas, projectSlug, empty, showPipeline = false, notice, actionLabel }: {
   title: string; eyebrow: string; description: string; owner: string; guide: string;
   ideas: any[]; projectSlug: string; empty: string; showPipeline?: boolean;
+  actionLabel?: string;
   /** Aviso honesto cuando esta pantalla depende de algo que todavía no existe. */
   notice?: { title: string; body: string };
 }) {
@@ -133,6 +134,7 @@ export function QueueSection({ title, eyebrow, description, guide, ideas, projec
                 {meta.who === '—'
                   ? <Chip icon="check" tone="neutro">CERRADA · NADIE ESPERA</Chip>
                   : <ActorChip who={meta.who} prefix="AQUÍ ACTÚA" />}
+                {actionLabel && <span className="shrink-0 font-mono text-[10px] font-bold text-orquidea">{actionLabel} →</span>}
               </div>
             </div>
           </Link>;

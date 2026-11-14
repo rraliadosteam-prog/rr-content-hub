@@ -10,11 +10,14 @@ export default async function Approvals({ params }: { params: Promise<{ projectS
   return <QueueSection
     title={QUEUES.aprobaciones.title}
     eyebrow={`${project.name} · CLIENT_REVIEW`}
-    description="Revisa conceptos y versiones antes de desbloquear producción o publicación. Cada decisión debe quedar acompañada por una evidencia."
+    description="Revisa cada idea antes de desbloquear producción o publicación. Vas a encontrar una tarjeta por idea: abrila, mirá la referencia y confirmá o pedí cambios."
     owner="OWNER DEL PROYECTO · CLIENTE"
-    guide="Aquí se presenta la idea y el cliente decide: aprobar, pedir ajustes o archivar. La decisión queda ligada a la pieza."
+    guide={ideas.length
+      ? `${ideas.length} ${ideas.length === 1 ? 'idea espera' : 'ideas esperan'} tu decisión. Abrí una tarjeta, revisá la referencia exacta y elegí aprobar o solicitar ajustes; el Hub guarda cada decisión.`
+      : 'Cuando una idea llegue a confirmación aparecerá aquí con su referencia y las acciones para aprobarla o pedir ajustes.'}
     ideas={ideas}
     projectSlug={projectSlug}
     empty={QUEUES.aprobaciones.empty}
+    actionLabel="ABRIR Y CONFIRMAR"
   />;
 }

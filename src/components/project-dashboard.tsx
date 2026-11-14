@@ -191,7 +191,7 @@ export function ProjectDashboard({ project, projectSlug, ideas, role, responsabl
 
             {esperandoCliente.length > 0 && (
               <Link href={`/${projectSlug}/aprobaciones`} className="mt-5 inline-flex min-h-[44px] items-center gap-2 font-mono text-xs text-blanco-60 underline hover:text-blanco">
-                VER DECISIONES <Icon name="arrow" size={13} />
+                CONFIRMAR {esperandoCliente.length} {esperandoCliente.length === 1 ? 'IDEA' : 'IDEAS'} <Icon name="arrow" size={13} />
               </Link>
             )}
 

@@ -4,6 +4,7 @@ import { getAuditProjects, getAuditRoster, getAuditSettings } from '@/lib/data';
 import { requireAdmin } from '@/lib/admin-guard';
 import { ROLE_LABEL, type RoleKey } from '@/lib/flow';
 import ProvisionarPerfilesPesquera from './provision-pesquera-profiles';
+import PromoverIdeasPesquera from './promote-pesquera-ideas';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,7 @@ export default async function AuditAdmin() {
       <p className="mt-5 max-w-2xl text-sm leading-7 text-blanco-60">Quién existe, con qué rol global, qué proyecto tiene asignado y qué invitaciones siguen pendientes de primer ingreso. Las operaciones puntuales requieren una sesión administrativa válida.</p>
       <Link href="/audit/admin/import" className="mt-6 inline-flex min-h-11 items-center border border-fucsia px-4 py-3 font-mono text-[10px] text-blanco hover:bg-fucsia/20">IMPORTAR MÁS MARCAS →</Link>
       <ProvisionarPerfilesPesquera />
+      <PromoverIdeasPesquera />
       {!open && (
         <p className="mt-5 border border-mostaza px-4 py-3 font-mono text-[10px] text-mostaza">
           VENTANA DE AUDITORÍA CERRADA. Lo que ves abajo es una foto de la última vez
