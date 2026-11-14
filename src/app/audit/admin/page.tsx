@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import { ROLE_LABEL, type RoleKey } from '@/lib/flow';
 import ProvisionarPerfilesPesquera from './provision-pesquera-profiles';
 import PromoverIdeasPesquera from './promote-pesquera-ideas';
+import CapturarReferenciasExactas from './capture-reference-covers';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,7 @@ export default async function AuditAdmin() {
       <Link href="/audit/admin/import" className="mt-6 inline-flex min-h-11 items-center border border-fucsia px-4 py-3 font-mono text-[10px] text-blanco hover:bg-fucsia/20">IMPORTAR MÁS MARCAS →</Link>
       <ProvisionarPerfilesPesquera />
       <PromoverIdeasPesquera />
+      <CapturarReferenciasExactas />
       {!open && (
         <p className="mt-5 border border-mostaza px-4 py-3 font-mono text-[10px] text-mostaza">
           VENTANA DE AUDITORÍA CERRADA. Lo que ves abajo es una foto de la última vez
