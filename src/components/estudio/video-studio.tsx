@@ -14,6 +14,7 @@ import {
   VideoProject,
 } from '@/lib/estudio/video/model';
 import { DEMO_CLIPS, DEMO_TONE, makeToneWavBlob } from '@/lib/estudio/video/demo';
+import { consumirVideoPendiente } from '@/lib/estudio/video/handoff';
 import { renderComposition, SourceStore, syncSources } from '@/lib/estudio/video/render';
 import { exportProject, ExportSettings, type FormatoExport } from '@/lib/estudio/video/export';
 import { downloadBlob, formatTime, uid } from '@/lib/estudio/utils';
@@ -346,6 +347,12 @@ export default function VideoStudio() {
     },
     [endOfTrack, project.tracks, showToast, store],
   );
+
+  /** Consume el archivo que Material entregó antes de navegar a esta sección. */
+  useEffect(() => {
+    const archivo = consumirVideoPendiente();
+    if (archivo) queueMicrotask(() => void importFiles([archivo]));
+  }, [importFiles]);
 
   const addText = useCallback(() => {
     const text = makeText({

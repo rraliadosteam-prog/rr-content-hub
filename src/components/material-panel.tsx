@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui/icons';
 import PhotoStudio from '@/components/estudio/photo-studio';
 import {
@@ -19,6 +20,7 @@ import {
 import { MENSAJE_CREDENCIALES_PENDIENTES, type ArchivoDrive, type CuentaGoogle } from '@/lib/drive';
 import { abrirPickerCarpeta, pedirTokenDrive, type CarpetaElegida } from '@/lib/drive-picker';
 import { pintarImagenDeEjemplo } from '@/lib/material-demo';
+import { prepararVideoPendiente } from '@/lib/estudio/video/handoff';
 
 type Cliente = { slug: string; nombre: string };
 
@@ -93,6 +95,8 @@ export function MaterialPanel({
   const [entregas, setEntregas] = useState<Record<string, Entrega>>({});
   const [registrados, setRegistrados] = useState<{ material: Material; blob: Blob }[]>([]);
 
+  const router = useRouter();
+  const [abriendoVideo, setAbriendoVideo] = useState(false);
   const slugs = useMemo(() => clientes.map((c) => c.slug), [clientes]);
 
   const cabecera = useCallback(() => {
@@ -176,7 +180,42 @@ export function MaterialPanel({
     await listar(carpeta.id, busqueda);
   }
 
-  /** Baja un archivo de Drive (o pinta un ejemplo) y lo abre en el editor. */
+  /** Descarga el video elegido y lo transfiere en memoria al editor del Hub. */
+  async function abrirVideoEnEditor(archivo: ArchivoDrive) {
+    setError('');
+    setAviso('');
+    setAbriendoVideo(true);
+    try {
+      const respuesta = await fetch('/api/drive/bajar', {
+        method: 'POST',
+        headers: cabecera(),
+        body: JSON.stringify({ archivoId: archivo.id }),
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) {
+        setError(datos?.error ?? 'No se pudo abrir el video.');
+        return;
+      }
+      if (datos.demo || !datos.bytes) {
+        setAviso('Este video de ejemplo no incluye un archivo real. En el editor puedes importar un video local o usar los clips de demostración.');
+        router.push(`/${cliente}/editar/video`);
+        return;
+      }
+      const archivoVideo = new File(
+        [bytesDeBase64(datos.bytes)],
+        archivo.nombre,
+        { type: datos.mimeType ?? archivo.mimeType ?? 'video/mp4' },
+      );
+      prepararVideoPendiente(archivoVideo);
+      router.push(`/${cliente}/editar/video`);
+    } catch {
+      setError('No se pudo descargar el video para editarlo.');
+    } finally {
+      setAbriendoVideo(false);
+    }
+  }
+
+  /** Baja una imagen de Drive (o pinta un ejemplo) y la abre en el editor. */
   async function abrirEditor(archivo: ArchivoDrive) {
     setError('');
     setAviso('');
@@ -554,13 +593,15 @@ export function MaterialPanel({
                   )}
                   <div className="mt-auto flex flex-wrap gap-2">
                     {archivo.esVideo ? (
-                      <Link
-                        href={`/${cliente}/editar/video`}
+                      <button
+                        type="button"
                         data-testid={`material-editar-video-${archivo.id}`}
-                        className="btn-ghost min-h-[44px] justify-center"
+                        onClick={() => void abrirVideoEnEditor(archivo)}
+                        disabled={abriendoVideo}
+                        className="btn-ghost min-h-[44px] justify-center disabled:opacity-60"
                       >
-                        Editar video
-                      </Link>
+                        {abriendoVideo ? 'Abriendo video…' : 'Editar video'}
+                      </button>
                     ) : (
                       <button
                         type="button"

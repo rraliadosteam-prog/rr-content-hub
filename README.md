@@ -2,27 +2,32 @@
 
 Sistema multi-cliente de RR ALIADOS para ideación, aprobación, producción y publicación de contenido orgánico y de pauta.
 
-## Estado actual: MODO PÚBLICO (solo lectura)
+## Acceso y entorno
 
-El hub está abierto: **cualquiera con el link ve todo** lo que ve el admin, sin credenciales, en solo lectura.
+En esta rama local, el Hub usa una puerta por código de proyecto y una cookie de sesión firmada (`HUB_SECRET`). El rol y los permisos se resuelven del lado servidor; el modo ejemplo es solo para desarrollo y no demuestra acceso productivo.
 
-- Producción: https://rr-content-hub.vercel.app
-- Autenticación desactivada por interruptor: `NEXT_PUBLIC_AUTH_ENABLED=true` la reactiva (Google OAuth ya está configurado).
-- La escritura anónima está bloqueada por RLS: solo existen políticas `SELECT` para `anon`.
-- Detalle completo: [`docs/AUDIT_MODE.md`](docs/AUDIT_MODE.md).
+- `NEXT_PUBLIC_HUB_DEMO=true` permite probar la interfaz con fixtures y datos locales; se rechaza cuando `VERCEL_ENV=production`.
+- Las operaciones reales de Hub usan el servidor y Supabase; el navegador no escribe directamente en sus tablas.
+- La URL y configuración del despliegue no se deducen del estado de esta rama. No uses la demo local como prueba del entorno desplegado.
+- Detalle de seguridad y límites: [`docs/SECURITY.md`](docs/SECURITY.md) y [`docs/AUDIT_MODE.md`](docs/AUDIT_MODE.md).
 
-### Rutas principales
+### Rutas principales en la rama local
 
 | Ruta | Qué muestra |
 |---|---|
-| `/` | Entrada al primer proyecto |
-| `/select-project` | Los tres proyectos (Wundeer, Satiro, BOGA) |
-| `/<proyecto>` | Dashboard, fases y cola de trabajo |
-| `/<proyecto>/ideas` · `/ideas/<id>` | Banco de piezas y ficha completa |
-| `/<proyecto>/flow-ia` | Flow · Fotos y video con IA (se abre en otra pestaña; el archivo vuelve por Drive) |
-| `/<proyecto>/material` | Material: carpeta de Drive, edición de fotos, entrega y registro de auditoría |
+| `/` · `/login` · `/select-project` | Portada, puerta por código del Hub y selector de proyecto |
+| `/<proyecto>` | Resumen del proyecto y cola de trabajo |
+| `/<proyecto>/ideas` · `/<proyecto>/ideas/<id>` | Banco de piezas y ficha completa |
+| `/<proyecto>/material` | Material de Drive o de ejemplo; al elegir un video, lo descarga para pasarlo en memoria al editor integrado |
+| `/<proyecto>/editar/foto` | Editor de foto integrado; procesa localmente en el navegador |
+| `/<proyecto>/editar/video` | Editor de video integrado; exporta WebM y MP4 (H.264) en el navegador |
+| `/<proyecto>/flow-ia` | Un botón para abrir Flow fuera del Hub; no es uno de los editores integrados |
 | `/<proyecto>/aprobaciones · produccion · publicaciones · metricas` | Colas por fase |
-| `/audit` · `/audit/admin` | Índice global y panel de equipo/accesos |
+| `/audit` · `/audit/admin` | Auditoría; algunas acciones dependen de configuración o credenciales |
+
+El estado de estas rutas en modo ejemplo no demuestra que Drive, Google, el bucket o Supabase
+estén conectados en producción. La corrección de alcance de los editores está en
+[`docs/NOTA_spec_v2_editores.md`](docs/NOTA_spec_v2_editores.md).
 
 Rol nocturno / detalle de flujo: [`docs/FLOW_REDESIGN.md`](docs/FLOW_REDESIGN.md).
 
@@ -44,9 +49,9 @@ npm run dev
 
 Para datos reales hay que configurar Supabase y las variables de `.env.example`.
 
-### Google Flow (ruta A)
+### Google Flow (ruta externa)
 
-El módulo **Flow · Fotos y video con IA** (`/<proyecto>/flow-ia`) no incrusta Flow ni usa una API. Abre el selector de cuentas de Google en otra pestaña, con un aviso claro de que se abre FUERA del hub, y el archivo vuelve por la carpeta de Drive que la persona elija en Material. La interfaz está en español de Colombia y usa los tokens que ya tiene el hub (negro, crema, fucsia, mostaza, orquídea; Space Grotesk y DM Mono).
+`/<proyecto>/flow-ia` conserva un único botón para abrir Flow fuera del Hub; no incrusta Flow ni usa una API. La persona elige su cuenta y devuelve manualmente el archivo desde Material. Flow no es el editor de foto ni el de video: esos dos módulos viven dentro del Hub en `/<proyecto>/editar/foto` y `/<proyecto>/editar/video`.
 
 **Cuentas:** cada persona entra con SU correo personal. El hub no preselecciona ninguna cuenta: el enlace no lleva `Email`, ni `hd`, ni `login_hint`, y no existe una cuenta de empresa compartida. La variable `NEXT_PUBLIC_FLOW_DEFAULT_ACCOUNT` se quitó por eso.
 
@@ -54,11 +59,11 @@ El módulo **Flow · Fotos y video con IA** (`/<proyecto>/flow-ia`) no incrusta 
 
 El módulo **Material** (`/<proyecto>/material`) es el recorrido completo:
 
-1. **Carpeta de Drive** con el Google Picker y el alcance `drive.file`. La persona elige la carpeta: el hub solo ve los archivos de esa carpeta. Se puede buscar, bajar y subir. **Nunca se borra un archivo ni se cambian sus permisos** (el proxy no tiene esa acción).
-2. **Edición de fotos dentro del hub**, en el navegador: recorte (libre, 1:1, 4:5, 9:16, 16:9), giro de 90°, brillo, contraste, saturación y blanco y negro. El video va como **«Próximamente»**.
-3. **Aviso de cliente ajeno**: todos los editores ven todo el material, de todos los clientes; cuando el archivo es de otro cliente (se deduce del prefijo `cliente_pieza_fecha`) aparece el aviso.
-4. **Entrega**: solo la **versión final** se copia al almacenamiento privado (`rr-content-assets`, bucket privado) y se devuelve un **enlace firmado que vence**. Los borradores no se entregan.
-5. **Registro de auditoría**: quién **sube**, quién **registra** y quién **entrega**, con nombre de persona y con la cuenta de Google con la que se tocó Drive. Vive en `rr_hub_audit_log` (tabla `rr_hub_material`), que ya existe: este módulo **no crea migraciones**.
+1. **Carpeta de Drive** mediante Google Picker (`drive.file`) cuando están configuradas las credenciales; sin ellas, Material identifica explícitamente el modo ejemplo. Nunca se borran archivos ni se cambian permisos.
+2. **Edición integrada**: `EDITAR` abre el editor de foto del Hub; el editor de video vive en `/<proyecto>/editar/video`. Ambos procesan el archivo en el navegador. La exportación de video ofrece WebM y MP4 (H.264); el audio AAC depende de lo que soporte el navegador.
+3. **Quitar fondo** usa una heurística local y se rotula «Quitar fondo (básico)»; no afirma usar IA.
+4. **Entrega y registro**: en modo productivo dependen de Drive, el bucket privado y la auditoría configurada. El modo ejemplo no valida subidas, enlaces firmados, permisos ni persistencia remota; la interfaz debe indicar cuándo una acción es de ejemplo.
+5. **Límite de video**: el bucket actual admite imágenes, no video. La exportación local funciona, pero subir/entregar el video requeriría una decisión y cambio de almacenamiento; no se presupone ni se crea una migración.
 
 Variables de entorno
 
