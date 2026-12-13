@@ -22,7 +22,7 @@ import { formatOf } from '@/components/ui/cover';
 import { PhaseRail, briefState } from '@/components/ui/meter';
 import { PanelFaltan } from '@/components/panel-faltan';
 import { Icon, type IconName } from '@/components/ui/icons';
-import { statusMeta, productionStep, daysSince, type WorkflowStatus } from '@/lib/flow';
+import { statusMeta, productionStep, daysSince, PUEDE_ESCRIBIR_GUION, type WorkflowStatus } from '@/lib/flow';
 
 /**
  * Ficha de una pieza.
@@ -62,7 +62,7 @@ export default async function IdeaDetail({ params }: { params: Promise<{ project
   // `rr_hub_access`; el navegador solo lo muestra. Sin esto, `IdeaActions` caia a
   // su valor por defecto y ninguna ficha ofrecia una transicion real, ni con la
   // puerta encendida.
-  const [{ rol }, idea]: any = await Promise.all([
+  const [{ rol, via }, idea]: any = await Promise.all([
     rolEnProyecto(project.id),
     getIdea(project.id, ideaId),
   ]);
@@ -312,9 +312,17 @@ export default async function IdeaDetail({ params }: { params: Promise<{ project
         <ProductionPipeline status={idea.status} />
       </section>}
 
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_.75fr]">
-        <section className="space-y-5">
-          {idea.script_content && <ScriptEditor ideaId={ideaId} initialScript={idea.script_content} />}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,.75fr)]">
+        <section className="min-w-0 space-y-5">
+          {via === 'session' && PUEDE_ESCRIBIR_GUION.includes(rol) ? (
+            <ScriptEditor ideaId={ideaId} initialScript={idea.script_content ?? ''} role={rol} />
+          ) : idea.script_content && (
+            <section className="min-w-0 border border-blanco-20 bg-blanco-05 p-5 sm:p-7">
+              <p className="mono-label text-blanco-50">[GUION · SOLO LECTURA]</p>
+              <h2 className="mt-3 font-display text-2xl font-bold text-blanco sm:text-3xl">El plan de la pieza.</h2>
+              <p className="mt-6 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-7 text-blanco-70">{idea.script_content}</p>
+            </section>
+          )}
           <div data-guia="comentarios">
             <EnhancedIdeaCollaboration
               projectSlug={projectSlug}

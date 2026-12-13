@@ -2,9 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { saveIdeaScript } from '@/lib/workspace-client';
-import { RoleKey } from '@/lib/flow';
+import type { RoleKey } from '@/lib/flow';
 
-export function ScriptEditor({ ideaId, initialScript }: { ideaId: string; initialScript: string }) {
+export function ScriptEditor({ ideaId, initialScript, role }: { ideaId: string; initialScript: string; role: RoleKey }) {
   const draftKey = `rr-hub-script-draft:${ideaId}`;
   const [content, setContent] = useState(() => {
     if (typeof window === 'undefined') return initialScript ?? '';
@@ -20,7 +20,7 @@ export function ScriptEditor({ ideaId, initialScript }: { ideaId: string; initia
   const handleSave = useCallback(async (automatico = false) => {
     if (!dirty || saving) return;
     setSaving(true);
-    const { error } = await saveIdeaScript({ ideaId, script: content, role: 'owner' as RoleKey });
+    const { error } = await saveIdeaScript({ ideaId, script: content, role });
     setSaving(false);
     if (error) {
       setNotice(`Error al guardar: ${error}`);
@@ -31,7 +31,7 @@ export function ScriptEditor({ ideaId, initialScript }: { ideaId: string; initia
     setNotice(automatico ? '✓ Autoguardado' : '✓ Guion guardado correctamente');
     if (!automatico) setEditing(false);
     setTimeout(() => setNotice(''), 3000);
-  }, [content, dirty, draftKey, ideaId, saving]);
+  }, [content, dirty, draftKey, ideaId, role, saving]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -93,13 +93,13 @@ export function ScriptEditor({ ideaId, initialScript }: { ideaId: string; initia
           </div>
         </div>
       ) : (
-        <div className="mt-6 whitespace-pre-wrap border-l-4 border-blanco-20 bg-negro/40 p-5 text-sm leading-7 text-blanco-60">
+        <div className="mt-6 whitespace-pre-wrap [overflow-wrap:anywhere] border-l-4 border-blanco-20 bg-negro/40 p-5 text-sm leading-7 text-blanco-60">
           {content || 'Aún no hay guion registrado. Haz clic en "Editar Guion" para redactarlo.'}
         </div>
       )}
 
       {notice && (
-        <p className="mt-3 border border-blanco-20 bg-blanco-05 p-2 font-mono text-[10px] text-blanco">
+        <p role="status" className="mt-3 border border-blanco-20 bg-blanco-05 p-2 font-mono text-xs text-blanco">
           {notice}
         </p>
       )}
