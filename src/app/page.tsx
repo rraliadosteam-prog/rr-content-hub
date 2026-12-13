@@ -4,7 +4,6 @@ import { getIdeas, getClientesDeLaPersona } from '@/lib/data';
 import { statusMeta, type WorkflowStatus } from '@/lib/flow';
 import { BOARD_COLUMNS } from '@/lib/queues';
 import { Icon } from '@/components/ui/icons';
-import { resumenProyecto, seccionesProyecto } from '@/lib/resumen-proyecto';
 
 /**
  * MEDIDO 2026-10-03. La puerta de entrada del hub.
@@ -116,9 +115,8 @@ export default async function Home() {
           Aquí vive cada pieza de contenido.
         </h1>
         <p className="mt-6 max-w-3xl text-base leading-8 text-blanco-70 anim-rise" style={{ animationDelay: '160ms' }}>
-          Un solo lugar donde una idea de Wundeer o de Candilejas deja de ser un mensaje suelto
-          y se vuelve un trabajo con dueño, fecha y estado. La puerta es el código del cliente:
-          cuatro dígitos y tu nombre, sin correos ni contraseñas.
+          Un solo lugar para pasar de una idea a una publicación, con responsable, fecha y estado.
+          Elige un cliente para abrir su tablero. Si entras sin sesión, puedes consultar en modo lectura.
         </p>
         <p className="mt-5 font-mono text-[11px] leading-6 text-blanco-50 anim-rise" style={{ animationDelay: '200ms' }}>
           {abiertos.length === 1
@@ -163,15 +161,10 @@ export default async function Home() {
             }));
             const enVotacion = ideas.filter((i) => i.status === 'voting').length;
             const masGrande = Math.max(...counts.map((c) => c.n), 1);
-            /* MEDIDO 2026-10-05: la descripción entera se pintaba aquí y
-               Wundeer ocupaba 2.080 px de alto. Ver `resumen-proyecto.ts`. */
-            const resumenCliente = resumenProyecto(cliente.description);
-            const tieneFichaLarga = seccionesProyecto(cliente.description) > 1;
-
             return <Link
               key={cliente.slug}
               href={`/${cliente.slug}`}
-              className="group relative flex flex-col border border-blanco-20 bg-blanco-05 p-6 transition-colors duration-300 hover:border-fucsia hover:bg-blanco-10 md:p-8"
+              className="group relative flex flex-col border border-blanco-20 bg-blanco-05 p-6 transition-colors duration-300 hover:border-fucsia hover:bg-blanco-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mostaza md:p-8"
               style={{ animationDelay: `${indice * 100}ms` }}
             >
               {esActual && (
@@ -183,43 +176,12 @@ export default async function Home() {
                 <span aria-hidden="true" className="h-9 w-9 shrink-0 border border-blanco-40"
                   style={cliente.brand_primary_color ? { backgroundColor: cliente.brand_primary_color } : undefined} />
                 <div className="min-w-0">
-                  {/* El rol crudo en pantalla era `CLIENT_VIEWER`, que es un nombre
-                      de tabla y no una palabra. Para quien entra sin sesión, que es
-                      casi todo el mundo desde el 2026-10-02, poner el rol en
-                      mayúsculas lo hace parecer un error. */}
                   <p className="mono-label text-blanco-50">
-                    [{cliente.rol === 'client_viewer' ? 'LECTURA' : cliente.rol.toUpperCase()}]
+                    [{!sesion || cliente.rol === 'client_viewer' ? 'LECTURA' : cliente.rol.toUpperCase()}]
                   </p>
                   <h3 className="mt-1 font-display text-3xl font-bold text-blanco md:text-4xl">{cliente.name}</h3>
                 </div>
               </div>
-
-              {/*
-                MEDIDO 2026-10-05 (feedback de diseño): aquí se pintaba
-                `cliente.description` entero. Wundeer traía 4.108 caracteres y
-                la caja medía 292×2080 px: «LECCION DE ESTE ENCARGO», «QUE
-                CAMBIA EL ENCARGO», «DESCARTADAS Y RESPALDADAS» y «A REVISAR
-                POR SANTIAGO» no son instrucciones de trabajo, son historial de
-                por qué se descartó cada cosa.
-
-                Ahora va el resumen, y el resto se abre en la ficha del
-                proyecto. El resumen lo arma `resumenProyecto`, que es pura.
-                */}
-              {resumenCliente && (
-                <div className="mt-4">
-                  <p className="line-clamp-4 font-mono text-[10px] leading-5 text-blanco-60">
-                    {resumenCliente}
-                  </p>
-                  {tieneFichaLarga && (
-                    <Link
-                      href={`/${cliente.slug}/ideas`}
-                      className="mt-2 inline-flex min-h-[44px] items-center font-mono text-[10px] text-blanco-40 underline underline-offset-4 hover:text-blanco-70"
-                    >
-                      VER LA FICHA COMPLETA
-                    </Link>
-                  )}
-                </div>
-              )}
 
               <div className="mt-6 flex items-end gap-6">
                 <p>
@@ -229,7 +191,7 @@ export default async function Home() {
                 {enVotacion > 0 && (
                   <p>
                     <span className="block font-display text-3xl font-bold text-mostaza">{enVotacion}</span>
-                    <span className="font-mono text-[10px] text-blanco-50">POR VOTAR</span>
+                    <span className="font-mono text-xs text-blanco-60">EN VOTACIÓN</span>
                   </p>
                 )}
               </div>

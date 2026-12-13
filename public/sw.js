@@ -23,7 +23,7 @@
  * PURGAR a mano.
  */
 
-const VERSION = 'rr-hub-v1';
+const VERSION = 'rr-hub-v2';
 const CACHE = `${VERSION}`;
 
 /** El armazón estático que si se puede guardar. */
@@ -52,7 +52,7 @@ self.addEventListener('activate', (evento) => {
       .keys()
       // Fuera todo lo que no sea de ESTA version: si no, la cache crece sin
       // limite en cada despliegue.
-      .then((claves) => Promise.all(claves.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((claves) => Promise.all(claves.filter((k) => k.startsWith('rr-hub-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -74,20 +74,13 @@ self.addEventListener('fetch', (evento) => {
 
   const url = new URL(peticion.url);
 
-  // 1. Navegacion: red primero, siempre. Sin esto el hub serviria fichas viejas.
-  if (peticion.mode === 'navigate') {
+  // Solo la pagina estatica /offline entra en la cache durante la instalacion.
+  // Una ficha, recibida con o sin sesion, nunca debe convertirse en el respaldo.
+  if (peticion.mode === 'navigate' && url.origin === self.location.origin) {
     evento.respondWith(
       fetch(peticion)
-        .then((respuesta) => {
-          // Se guarda una copia de la pagina sin conexion por si luego hace falta.
-          if (respuesta.ok) {
-            const copia = respuesta.clone();
-            caches.open(CACHE).then((cache) => cache.put('/offline', copia));
-          }
-          return respuesta;
-        })
         .catch(async () => {
-          const guardada = await caches.match('/offline');
+          const guardada = await (await caches.open(CACHE)).match('/offline');
           return (
             guardada ||
             new Response('Sin conexion y sin copia guardada.', {
