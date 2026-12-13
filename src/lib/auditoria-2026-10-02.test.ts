@@ -196,7 +196,9 @@ describe('los dos botones flotantes de la esquina no se pisan', () => {
     expect(huecoPie, 'el pie no reserva el hueco de los dos flotantes')
       .toBeGreaterThanOrEqual(144);
 
-    expect(linea).toMatch(/sm:right-4/);
+    expect(linea).toMatch(/\bright-4\b/);
+    expect(guia).toContain('boton-guia-movil');
+    expect(guia).toContain('createPortal');
     expect(instalador).toMatch(/sm:right-6/);
 
   });
