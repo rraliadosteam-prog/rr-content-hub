@@ -44,6 +44,8 @@ export function BoardControls({
   waiting,
   aristas = [],
   sticky = true,
+  alLimpiar,
+  filtrosActivos = false,
 }: {
   filters: BoardFilters;
   onChange: (next: Partial<BoardFilters>) => void;
@@ -53,8 +55,10 @@ export function BoardControls({
   /** Lista de aristas con su conteo, medida del banco real. */
   aristas?: { valor: string; n: number }[];
   sticky?: boolean;
+  alLimpiar?: () => void;
+  filtrosActivos?: boolean;
 }) {
-  const dirty = filters.query !== '' || filters.phase !== 'all' || filters.act !== 'all'
+  const dirty = filtrosActivos || filters.query !== '' || filters.phase !== 'all' || filters.act !== 'all'
     || filters.category !== 'all';
   const activeGroup = filters.act === 'all'
     ? 'TODOS'
@@ -201,10 +205,10 @@ export function BoardControls({
           {dirty && (
             <button
               type="button"
-              onClick={() => onChange({ query: '', phase: 'all', act: 'all' })}
+              onClick={alLimpiar ?? (() => onChange({ query: '', phase: 'all', act: 'all', category: 'all' }))}
               className="anim-pop inline-flex min-h-[44px] items-center gap-1 border border-blanco-20 px-2.5 py-1.5 font-mono text-xs text-blanco-60 transition-colors hover:border-blanco-40 hover:bg-blanco-10 hover:text-blanco"
             >
-              <Icon name="close" size={12} /> VER TODAS OTRA VEZ
+              <Icon name="close" size={12} /> LIMPIAR FILTROS
             </button>
           )}
         </div>

@@ -96,8 +96,12 @@ function matches(idea: BoardIdea, filters: BoardFilters, contentType: ContentTyp
  * recortaron a lo mínimo: crear vive en el header del shell y en los estados
  * vacíos, no repetido en cada sección. Cada filtro tiene un solo lugar.
  */
-export function ProjectMap({ ideas, projectSlug }: { ideas: BoardIdea[]; projectSlug: string }) {
-  const [filters, setFilters] = useState<BoardFilters>({ query: '', phase: 'all', act: 'all', view: 'map', category: 'all' });
+export function ProjectMap({ ideas, projectSlug, consultando = false }: {
+  ideas: BoardIdea[];
+  projectSlug: string;
+  consultando?: boolean;
+}) {
+  const [filters, setFilters] = useState<BoardFilters>({ query: '', phase: 'all', act: 'all', view: consultando ? 'list' : 'map', category: 'all' });
   const [contentType, setContentType] = useState<ContentTypeFilter>('all');
   const [origen, setOrigen] = useState<OrigenTab>('all');
   const onChange = (next: Partial<BoardFilters>) => setFilters((current) => ({ ...current, ...next }));
@@ -132,7 +136,12 @@ export function ProjectMap({ ideas, projectSlug }: { ideas: BoardIdea[]; project
   const [todasAbiertas, setTodasAbiertas] = useState<boolean | undefined>(
     ideas.some((idea) => idea.status === 'voting') ? true : undefined
   );
-  const dirty = filters.query !== '' || filters.phase !== 'all' || filters.act !== 'all' || contentType !== 'all' || origen !== 'all';
+  const dirty = filters.query !== '' || filters.phase !== 'all' || filters.act !== 'all' || filters.category !== 'all' || contentType !== 'all' || origen !== 'all';
+  const limpiar = () => {
+    onChange({ query: '', phase: 'all', act: 'all', category: 'all' });
+    setContentType('all');
+    setOrigen('all');
+  };
 
   const counts = {
     all: ideas.length,
@@ -150,71 +159,7 @@ export function ProjectMap({ ideas, projectSlug }: { ideas: BoardIdea[]; project
     asistente: ideas.filter((i) => i.origen === 'asistente').length,
   };
 
-  return (
-    <section aria-labelledby="board-title" className="anim-rise">
-      {/* Encabezado puro: solo dice qué es esta zona. Los controles y sus
-          conteos viven en UN bloque, la barra de abajo. Antes aquí había un
-          botón de cliente y un contador de info faltante que repetían lo que
-          la barra y cada tarjeta ya dicen. */}
-      <div className="mb-4">
-        <p className="eyebrow">[MAPA DE OPERACIÓN]</p>
-        <h2 id="board-title" className="section-heading mt-2">Todo el flujo, en una vista.</h2>
-      </div>
-
-      {/* Lo primero ya no son 25 tarjetas: es lo que necesita respuesta. */}
-      <StartHere ideas={ideas} projectSlug={projectSlug} />
-
-      {/* División orgánico / pauta: tabs limpias con conteo real. */}
-      <div className="mb-6">
-        <ContentTypeTabs value={contentType} onChange={setContentType} counts={counts} />
-        <div className="mt-2">
-          <OrigenTabs value={origen} onChange={setOrigen} counts={origenCounts} />
-        </div>
-      </div>
-
-      <FlowGuide ideas={ideas} phase={filters.phase} onPhase={(phase) => onChange({ phase, act: 'all' })} />
-
-      {/* La barra va FUERA del desplegable a propósito, y NO es sticky. El
-          buscador tiene que estar a la vista antes de que nadie abra nada
-          (medido 2026-09-27: escondido en un <details> cerrado, quien buscaba
-          "O1" tenía que descubrir primero que existía un filtro). Y sin
-          `sticky`, escribir no deja un contador flotando sobre un tablero
-          cerrado: `dirty` abre el <details> en el mismo gesto. */}
-      <BoardControls filters={filters} onChange={onChange} total={ideas.length} shown={visible.length} waiting={waitingClient} aristas={aristas} />
-
-      {/* El trabajo completo sigue aquí, a una línea de distancia. Si alguien
-          filtra o busca, se abre solo: no hay que hacer dos gestos.
-
-          MEDIDO 2026-10-01, Santiago: «no esta funcionando muy bien el tema de
-          el como se usa». Medido en el navegador: este <details> es el CUARTO
-          desplegable de la pantalla y llega cerrado. Los otros tres son «VER
-          MÁS», el nombre arriba a la derecha y «VISTA Y RESPONSABLE». Las
-          tarjetas con botón de voto quedan dentro, así que quien abre por
-          primera vez ve un tablero sin un solo botón de A FAVOR y no sabe que
-          tiene que buscar esta línea de texto para votarle a una idea.
-
-          Ahora abre solo cuando hay ideas EN VOTACIÓN, que es exactamente
-          cuando la persona fue a mirar qué puede hacer. En cualquier otro
-          momento se sigue igual de cerrado, que para el resto del trabajo el
-          resumen de arriba es lo que se lee. */}
-      <details
-        open={dirty || todasAbiertas}
-        onToggle={(e) => setTodasAbiertas((e.currentTarget as HTMLDetailsElement).open)}
-        className="group/todas border border-blanco-20"
-        data-tablero-ideas="si"
-      >
-        <summary className="inline-flex w-full cursor-pointer list-none items-center gap-2 px-4 py-3 font-mono text-sm text-blanco-60 transition-colors hover:bg-blanco-05 hover:text-blanco">
-          <Icon name="chevron" size={13} className="transition-transform group-open/todas:rotate-180" />
-          VER TODAS LAS {ideas.length} PIEZAS Y EL MAPA COMPLETO
-          {enVotacion > 0 && (
-            <span className="ml-auto bg-mostaza px-2 py-0.5 font-mono text-[11px] font-bold text-negro">
-              ABRILO: {enVotacion} PARA VOTAR
-            </span>
-          )}
-        </summary>
-        <div className="p-4 pt-0">
-
-      {filters.view === 'map' ? (
+  const resultados = filters.view === 'map' ? (
         <div key={`map-${filters.phase}`} className={`view-in grid gap-px border border-blanco-20 bg-blanco-10 ${filters.phase === 'all' ? 'lg:grid-cols-2 xl:grid-cols-4' : 'xl:grid-cols-2'}`}>
           {BOARD_COLUMNS.filter((column) => filters.phase === 'all' || column.key === filters.phase).map((column, index) => {
             const items = visible.filter((idea) => (column.statuses as readonly string[]).includes(idea.status));
@@ -361,7 +306,7 @@ export function ProjectMap({ ideas, projectSlug }: { ideas: BoardIdea[]; project
                               TOCAR. `pointer-events-none` en el pseudo ya deja
                               pasar el dedo; esto pone los botones por encima
                               para que además se vean por encima del hover. */}
-                          {idea.status === 'voting' && (
+                          {!consultando && idea.status === 'voting' && (
                             <VoteQuick
                               ideaId={idea.id}
                               slug={projectSlug}
@@ -378,7 +323,7 @@ export function ProjectMap({ ideas, projectSlug }: { ideas: BoardIdea[]; project
                       icon={originalIndex === 2 ? 'camera' : originalIndex === 3 ? 'publish' : 'pieces'}
                       title={filtered ? 'Sin piezas con ese filtro.' : 'Todavía no hay piezas aquí.'}
                       hint={filtered ? 'Prueba limpiando los filtros o busca otro código.' : column.plain}
-                      action={filtered ? undefined : { href: `/${projectSlug}/ideas/nueva`, label: 'CREAR LA PRIMERA' }}
+                      action={consultando || filtered ? undefined : { href: `/${projectSlug}/ideas/nueva`, label: 'CREAR LA PRIMERA' }}
                     />
                   )}
                 </div>
@@ -401,34 +346,116 @@ export function ProjectMap({ ideas, projectSlug }: { ideas: BoardIdea[]; project
                 key={idea.id}
                 href={`/${projectSlug}/ideas/${idea.id}`}
                 style={{ ['--delay' as string]: `${Math.min(rowIndex, 12) * 28}ms` }}
-                className="idea-row cascade grid grid-cols-1 items-center gap-3 px-4 py-3 transition-colors hover:bg-blanco-05 lg:grid-cols-[6rem_1fr_auto_auto_2px_auto] lg:gap-4"
+                className={`idea-row cascade grid min-w-0 items-center gap-3 px-3 py-3 transition-colors hover:bg-blanco-05 lg:grid-cols-[6rem_minmax(0,1fr)_auto_auto_2px_auto] lg:gap-4 lg:px-4 ${consultando ? "grid-cols-[3.5rem_minmax(0,1fr)]" : "grid-cols-1"}`}
               >
-                <span className="w-24 shrink-0 overflow-hidden">
+                <span className={consultando ? "w-14 overflow-hidden lg:w-24" : "w-24 shrink-0 overflow-hidden"}>
                   <PublicationPreview url={idea.reference_url} code={null} title={idea.title} format={format.icon} size="sm" />
                 </span>
                 <span className="min-w-0">
-                  <b className="block truncate font-display text-base font-bold text-blanco">{idea.code ?? 'IDEA'} · {idea.title}</b>
+                  <b className={consultando ? "block break-words font-display text-base font-bold text-blanco" : "block truncate font-display text-base font-bold text-blanco"}>{idea.code ?? 'IDEA'} · {idea.title}</b>
                   <small className="flex flex-wrap items-center gap-x-2 font-mono text-[10px] uppercase tracking-[0.06em] text-blanco-60">
                     <span>{format.label}{days !== null ? ` · ${days}D` : ''}{idea.priority === 'high' ? ' · ALTA' : ''}</span>
                     {idea.origen === 'asistente' && <IdeaOrigenTag origen={idea.origen} />}
                   </small>
                 </span>
-                <span className="flex items-center gap-1" title="Qué información clave tiene cargada">
+                <span className={consultando ? "hidden items-center gap-1 lg:flex" : "flex items-center gap-1"} title="Qué información clave tiene cargada">
                   {states.map((state) => (
                     <span key={state.key} title={state.label} className={`h-4 w-4 border ${state.done ? 'border-blanco-50 bg-blanco-30' : 'border-blanco-30 bg-negro'}`} />
                   ))}
                 </span>
-                <span className="font-mono text-[10px] text-blanco-60">{meta.who}</span>
-                <span className={`block h-4 w-1 shrink-0 ${TONE_CLASS[meta.tone].dot}`} aria-hidden />
-                <StatusBadge status={idea.status} compact />
+                <span className={consultando ? "hidden font-mono text-xs text-blanco-60 lg:inline" : "font-mono text-[10px] text-blanco-60"}>{meta.who}</span>
+                <span className={`${consultando ? "hidden lg:block" : "block"} h-4 w-1 shrink-0 ${TONE_CLASS[meta.tone].dot}`} aria-hidden />
+                <span className={consultando ? "col-start-2 lg:col-start-auto" : undefined}><StatusBadge status={idea.status} compact /></span>
               </Link>
             );
           })}
           {!visible.length && <div className="p-5"><EmptyState icon="search" title="Nada coincide con la búsqueda." hint="Prueba con otro código (O1, P7), título o categoría." /></div>}
         </div>
+      );
+
+  return (
+    <section aria-labelledby="board-title" className="anim-rise">
+      {/* Encabezado puro: solo dice qué es esta zona. Los controles y sus
+          conteos viven en UN bloque, la barra de abajo. Antes aquí había un
+          botón de cliente y un contador de info faltante que repetían lo que
+          la barra y cada tarjeta ya dicen. */}
+      {consultando ? <h2 id="board-title" className="sr-only">Buscar y consultar piezas</h2> : (
+        <div className="mb-4">
+          <p className="eyebrow">[MAPA DE OPERACIÓN]</p>
+          <h2 id="board-title" className="section-heading mt-2">Todo el flujo, en una vista.</h2>
+        </div>
       )}
+
+      {/* Lo primero ya no son 25 tarjetas: es lo que necesita respuesta. */}
+      {!consultando && <StartHere ideas={ideas} projectSlug={projectSlug} />}
+
+      {consultando && <BoardControls filters={filters} onChange={onChange} total={ideas.length} shown={visible.length} waiting={waitingClient} aristas={aristas} alLimpiar={limpiar} filtrosActivos={dirty} sticky={false} />}
+
+      {/* División orgánico / pauta: tabs limpias con conteo real. */}
+      {consultando ? (
+        <details className="mb-4 border border-blanco-20">
+          <summary className="cursor-pointer px-4 py-3 text-sm text-blanco-70">Filtros por tipo, origen y etapa</summary>
+          <div className="px-4 pb-3">
+            <ContentTypeTabs value={contentType} onChange={setContentType} counts={counts} />
+            <div className="mt-2"><OrigenTabs value={origen} onChange={setOrigen} counts={origenCounts} /></div>
+            <FlowGuide ideas={ideas} phase={filters.phase} onPhase={(phase) => onChange({ phase, act: 'all' })} />
+          </div>
+        </details>
+      ) : (
+        <>
+          <div className="mb-6">
+            <ContentTypeTabs value={contentType} onChange={setContentType} counts={counts} />
+            <div className="mt-2"><OrigenTabs value={origen} onChange={setOrigen} counts={origenCounts} /></div>
+          </div>
+          <FlowGuide ideas={ideas} phase={filters.phase} onPhase={(phase) => onChange({ phase, act: 'all' })} />
+        </>
+      )}
+
+      {/* La barra va FUERA del desplegable a propósito, y NO es sticky. El
+          buscador tiene que estar a la vista antes de que nadie abra nada
+          (medido 2026-09-27: escondido en un <details> cerrado, quien buscaba
+          "O1" tenía que descubrir primero que existía un filtro). Y sin
+          `sticky`, escribir no deja un contador flotando sobre un tablero
+          cerrado: `dirty` abre el <details> en el mismo gesto. */}
+      {!consultando && <BoardControls filters={filters} onChange={onChange} total={ideas.length} shown={visible.length} waiting={waitingClient} aristas={aristas} alLimpiar={limpiar} filtrosActivos={dirty} />}
+
+      {/* El trabajo completo sigue aquí, a una línea de distancia. Si alguien
+          filtra o busca, se abre solo: no hay que hacer dos gestos.
+
+          MEDIDO 2026-10-01, Santiago: «no esta funcionando muy bien el tema de
+          el como se usa». Medido en el navegador: este <details> es el CUARTO
+          desplegable de la pantalla y llega cerrado. Los otros tres son «VER
+          MÁS», el nombre arriba a la derecha y «VISTA Y RESPONSABLE». Las
+          tarjetas con botón de voto quedan dentro, así que quien abre por
+          primera vez ve un tablero sin un solo botón de A FAVOR y no sabe que
+          tiene que buscar esta línea de texto para votarle a una idea.
+
+          Ahora abre solo cuando hay ideas EN VOTACIÓN, que es exactamente
+          cuando la persona fue a mirar qué puede hacer. En cualquier otro
+          momento se sigue igual de cerrado, que para el resto del trabajo el
+          resumen de arriba es lo que se lee. */}
+      {consultando ? resultados : (
+      <details
+        open={dirty || todasAbiertas}
+        onToggle={(e) => setTodasAbiertas((e.currentTarget as HTMLDetailsElement).open)}
+        className="group/todas border border-blanco-20"
+        data-tablero-ideas="si"
+      >
+        <summary className="inline-flex w-full cursor-pointer list-none items-center gap-2 px-4 py-3 font-mono text-sm text-blanco-60 transition-colors hover:bg-blanco-05 hover:text-blanco">
+          <Icon name="chevron" size={13} className="transition-transform group-open/todas:rotate-180" />
+          VER TODAS LAS {ideas.length} PIEZAS Y EL MAPA COMPLETO
+          {enVotacion > 0 && (
+            <span className="ml-auto bg-mostaza px-2 py-0.5 font-mono text-[11px] font-bold text-negro">
+              ABRILO: {enVotacion} PARA VOTAR
+            </span>
+          )}
+        </summary>
+        <div className="p-4 pt-0">
+
+          {resultados}
         </div>
       </details>
+      )}
     </section>
   );
 }

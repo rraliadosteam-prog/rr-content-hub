@@ -8,5 +8,5 @@ import { ProjectMap, type BoardIdea } from './project-map';
  * —una sola gramática visual y un solo lugar donde arreglar algo.
  */
 export function IdeasBoard({ ideas, projectSlug }: { ideas: BoardIdea[]; projectSlug: string }) {
-  return <ProjectMap ideas={ideas} projectSlug={projectSlug} />;
+  return <ProjectMap ideas={ideas} projectSlug={projectSlug} consultando />;
 }
