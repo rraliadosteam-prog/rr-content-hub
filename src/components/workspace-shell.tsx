@@ -185,6 +185,7 @@ export function WorkspaceShell({ children, project, role, email, nombre, puedeEs
   const params = useParams<{ projectSlug: string }>();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [guiaEnCabecera, setGuiaEnCabecera] = useState<HTMLSpanElement | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileFirstItemRef = useRef<HTMLAnchorElement>(null);
@@ -386,6 +387,7 @@ export function WorkspaceShell({ children, project, role, email, nombre, puedeEs
               )}
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span ref={setGuiaEnCabecera} className="md:hidden" />
               {/* El hub está en modo abierto mientras el login de Google se
                   resuelve: el acceso no se pide, así que aquí ya no hay nada
                   que entrar. El botón se guardó en el código, no se borra —
@@ -459,7 +461,7 @@ export function WorkspaceShell({ children, project, role, email, nombre, puedeEs
         <HubFooter slug={slug} projectName={project.name} />
       </div>
 
-      <GuidedTour />
+      <GuidedTour mobileHost={guiaEnCabecera} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { Icon } from './ui/icons';
 import { reabrirAvisoDeInstalar } from './instalar-app';
 import { EVENTO_EDITOR_ABIERTO } from '@/lib/editor-abierto';
@@ -127,12 +128,13 @@ function pasosDe(ruta: string): Paso[] {
   return PASOS_TABLERO;
 }
 
-export function GuidedTour() {
+export function GuidedTour({ mobileHost }: { mobileHost?: HTMLElement | null } = {}) {
   const ruta = usePathname();
   const pasos = pasosDe(ruta ?? '');
   const [paso, setPaso] = useState<number | null>(null);
   const [caja, setCaja] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const tarjeta = useRef<HTMLDivElement>(null);
+  const botonQueAbrio = useRef<HTMLButtonElement>(null);
   const reducido = useRef(false);
 
   /**
@@ -277,6 +279,8 @@ export function GuidedTour() {
     try { window.localStorage.setItem(CLAVE, 'visto'); } catch { /* da igual */ }
     setPaso(null);
     setCaja(null);
+    botonQueAbrio.current?.focus({ preventScroll: true });
+    botonQueAbrio.current = null;
   }, []);
 
   useEffect(() => {
@@ -314,38 +318,26 @@ export function GuidedTour() {
 
   return (
     <>
-      {/* Siempre disponible: la guía no se esconde después de la primera vez.
-
-          En móvil el botón baja a la esquina y NO tapa el texto. Ser `fixed`
-          encima del contenido se midió en 20 posiciones de scroll: con el texto
-          completo tapaba entre 9 y 14 elementos en todas, y aun reducido al
-          ícono seguía pisando el brief (`// INTENCIÓN` y su párrafo) porque
-          ese bloque ocupa todo el ancho de la columna.
-
-          Un botón flotante encima de texto de ancho completo no tiene arreglo
-          por tamaño. Así que en móvil se le deja su propia franja: es un botón
-          de ancho completo pegado abajo, fuera del flujo del texto, y la
-          página reserva ese alto con `padding-bottom`. Se sigue viendo, se
-          sigue tocando, y no pisa el brief.
-
-          En escritorio sigue siendo el botón flotante de la esquina: ahí hay
-          sitio de sobra y nunca estorba. */}
-      {/* MEDIDO 2026-10-13: este botón y `AVISO INSTALAR` se cruzaban 12 px
-          en escritorio: `bottom-20` dejaba la guía hasta y=820 y el aviso
-          empezaba en y=808 sobre un viewport de 900 px. La guía sube a
-          `sm:bottom-28`; en móvil conserva `bottom-20` porque el aviso está
-          oculto allí. */}
+      {/* En móvil, la ayuda forma parte de la cabecera: no se superpone al contenido. */}
+      {!editorAbierto && mobileHost && createPortal(
+        <button
+          type="button"
+          onClick={(event) => { botonQueAbrio.current = event.currentTarget; setPaso(0); }}
+          className="inline-flex min-h-[44px] items-center gap-2 border border-blanco-20 bg-negro px-2 font-mono text-xs text-blanco-70 hover:text-blanco"
+          aria-label="Abrir la guía: te explica cada botón"
+          aria-haspopup="dialog"
+          data-testid="boton-guia-movil"
+        >
+          <Icon name="eye" size={16} /> AYUDA
+        </button>, mobileHost,
+      )}
       {!editorAbierto && (
         <button
           type="button"
-          onClick={() => setPaso(0)}
-          /* MEDIDO 2026-10-03: esto era `bottom-0 left-0 right-0 w-full h-12`, una
-             barra que cruzaba la pantalla entera en el móvil y tapaba el borde
-             inferior de la lista. En un teléfono un botón de ayuda va en su
-             esquina, como en escritorio, y ocupa lo que ocupa. */
-          className="fixed bottom-20 left-3 z-40 inline-flex min-h-[44px] items-center justify-center gap-2 border border-blanco-20 bg-negro px-3 font-mono text-xs text-blanco-70 transition-colors hover:bg-blanco-10 hover:text-blanco sm:bottom-28 sm:left-auto sm:right-4 sm:px-3 sm:py-2"
+          onClick={(event) => { botonQueAbrio.current = event.currentTarget; setPaso(0); }}
+          className="fixed bottom-28 right-4 z-40 hidden min-h-[44px] items-center justify-center gap-2 border border-blanco-20 bg-negro px-3 font-mono text-xs text-blanco-70 transition-colors hover:bg-blanco-10 hover:text-blanco md:inline-flex"
           aria-label="Abrir la guía: te explica cada botón"
-          title="¿Cómo se usa?"
+          aria-haspopup="dialog"
           data-testid="boton-guia"
         >
           <Icon name="eye" size={16} />
